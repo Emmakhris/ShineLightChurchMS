@@ -3,7 +3,7 @@
 A web app for running the church: members and leadership, attendance, and finances (tithes,
 offerings, special offerings, expenses with approval). Built with Django 5.2 and PostgreSQL 16.
 
-Phases 1 (Foundation) and 2 (Welfare, projects and outreach) of the [project plan](https://claude.ai/artifact/1HMzAXppdyiosyW5DLNUdz) are built.
+Phases 1 (Foundation), 2 (Welfare, projects and outreach) and 3 (Self-service) of the [project plan](https://claude.ai/artifact/1HMzAXppdyiosyW5DLNUdz) are built.
 
 ## What is in Phase 1
 
@@ -58,6 +58,32 @@ Run once a day, e.g. 7 AM:
 
 It is safe to run more than once a day; greetings are only sent once.
 
+## What Phase 3 adds
+
+| Area | What you can do |
+| --- | --- |
+| Member portal (`/me/`) | Members sign in with their member ID and see their own giving (printable yearly statement), welfare standing, pledges and receipts; update their phone, email and address; register for events; send prayer requests. They never see anyone else's records. Staff give access from the member's page; the temporary password can be sent by SMS and must be changed at first sign-in. |
+| Online giving (`/give/`) | Tithes, offerings, welfare dues, pledge payments and project contributions by MoMo (MTN, Telecel, AirtelTigo) or card through Hubtel Online Checkout. Visitors can give without an account. A gift becomes a normal receipt only after Hubtel's status check confirms it; anything that can't be confirmed waits under **Online giving** for the treasurer. |
+| Budgets | A yearly budget per income type and expense category, started from last year's actual figures, approved by someone other than the person who prepared it, with budget against actual and variance. |
+| Transfers | Money moved between the church's own accounts (banking the Sunday cash, MoMo to bank), with numbered transfers and reversal. |
+| Bank reconciliation | Tick off the items on a bank or MoMo statement; the page shows the difference live, and any remaining difference must be explained. |
+| Calendar and events | Month calendar, weekly repeating events, facility booking with clash checks, registrations with capacity. |
+| Pastoral care | Counselling, hospital and home visits with follow-up dates. Confidential records are only readable by pastors, the author and the person assigned, and the audit trail never stores their text. Prayer requests from the portal or office, with "pastors only" requests hidden from the prayer team. |
+
+New role: **Pastoral team**. The Head pastor sees confidential care records and approves budgets.
+
+### Online giving setup (Hubtel)
+
+1. Open a Hubtel business account and ask Hubtel for **Online Checkout** API keys and your POS Sales (merchant) account number.
+2. Ask Hubtel to **whitelist your server's public IP** for the transaction status API. Without it, payments can't be
+   confirmed automatically and each one waits for the treasurer to confirm it from the Hubtel dashboard.
+3. In `.env` set `PAYMENT_BACKEND=hubtel`, `HUBTEL_PAY_API_ID`, `HUBTEL_PAY_API_KEY`, `HUBTEL_MERCHANT_ACCOUNT` and
+   `SITE_URL` (the public https address, which Hubtel calls back on `/give/callback/`).
+4. Under **Funds and accounts**, tick "Can be given online" on the income types you want on the giving page.
+
+To try it without money, set `PAYMENT_BACKEND=fake` with `DJANGO_DEBUG=True`: a test page stands in for Hubtel.
+Online gifts land in the account "Online giving (Hubtel)"; record Hubtel's settlements to the bank as transfers.
+
 ## Roles
 
 Created by `python manage.py setup_church`. Give each user one or more roles under **Users and roles**.
@@ -65,12 +91,13 @@ Created by `python manage.py setup_church`. Give each user one or more roles und
 | Role | Can do |
 | --- | --- |
 | Super admin | Everything, including users and settings (create with `createsuperuser`). |
-| Head pastor | View everything, approve expenses including the second approval above the limit, see the audit trail. |
+| Head pastor | View everything, approve expenses including the second approval above the limit, see the audit trail, approve budgets, read confidential pastoral records. |
 | Church administrator | Manage members, groups, leadership and attendance. |
 | Treasurer | Record income and expenses, record payments, reverse mistakes, run financial reports. |
 | Finance approver | Approve or reject expenses. |
 | Welfare officer | Run welfare: enrolment, dues, claims and approval. |
 | Follow-up team | Follow up visitors assigned to them. |
+| Pastoral team | Record pastoral care and handle prayer requests (not confidential records unless assigned). |
 | Group leader | Sees and takes attendance only for the groups they lead. Link their user to their member record. |
 | Usher | Create services, record headcounts and visitors. |
 
@@ -137,13 +164,20 @@ apps/core/         branch, church settings, audit trail, dashboard, setup_church
 apps/accounts/     users and roles
 apps/members/      members, households, groups, positions, leadership
 apps/attendance/   services, headcounts, attendance, visitors
-apps/finance/      funds, accounts, income, expenses, approval rules, reports
+apps/finance/      funds, accounts, income, expenses, approval rules, budgets, transfers, reconciliation, reports
+apps/welfare/      welfare dues and claims
+apps/projects/     projects and pledges
+apps/messaging/    SMS and email
+apps/giving/       online giving through Hubtel
+apps/portal/       member portal
+apps/events/       calendar, events, facilities
+apps/pastoral/     pastoral care and prayer requests
 templates/         pages (Django templates)
 static/            stylesheet (royal blue and gold) and htmx
 tests/             automated tests
 deploy/            Nginx config and backup script
 ```
 
-## Next: Phase 3
+## Next: Phase 4
 
-Online giving (mobile money), member self-service portal, and more (see the plan).
+Volunteer rosters, children's check-in, church assets, multi-branch view and a mobile app (see the plan).

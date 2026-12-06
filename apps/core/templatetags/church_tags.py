@@ -26,3 +26,13 @@ def query_with(context, **kwargs):
     for key, value in kwargs.items():
         params[key] = value
     return params.urlencode()
+
+
+@register.filter
+def subtract(value, arg):
+    return (value or 0) - (arg or 0)
+
+
+@register.filter
+def budget_total(budget, kind):
+    return budget.total(kind)

@@ -1,0 +1,11 @@
+{% extends "base.html" %}{% load church_tags %}
+{% block title %}Budgets{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Yearly budgets</h1><p class="muted">Planned income and spending for each financial year, compared with what actually happened.</p></div>
+<div class="actions">{% if perms.finance.add_budget %}<a class="btn" href="{% url 'finance:budget_add' %}">New budget</a>{% endif %}</div></div>
+<div class="table-wrap"><table><thead><tr><th>Budget</th><th>Status</th><th class="num">Planned income</th><th class="num">Planned spending</th><th>Approved by</th></tr></thead><tbody>
+{% for b in object_list %}<tr><td><a href="{{ b.get_absolute_url }}"><strong>{{ b }}</strong></a></td>
+<td><span class="badge {% if b.status == 'approved' %}good{% else %}gold{% endif %}">{{ b.get_status_display }}</span></td>
+<td class="num">{{ b|budget_total:"income"|money }}</td><td class="num">{{ b|budget_total:"expense"|money }}</td><td>{{ b.approved_by|default:"—" }}</td></tr>
+{% empty %}<tr><td colspan="5" class="muted">No budgets yet.</td></tr>{% endfor %}</tbody></table></div>
+{% endblock %}

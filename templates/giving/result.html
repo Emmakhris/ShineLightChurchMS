@@ -1,0 +1,25 @@
+{% extends "portal/base.html" %}{% load church_tags %}
+{% block title %}Your gift{% endblock %}
+{% block content %}
+<div class="card status-big" style="max-width:560px;margin:2rem auto">
+{% if payment.status == "paid" %}
+  <div class="icon" style="background:var(--good-soft);color:var(--good)">✓</div>
+  <h1>Thank you, {{ payment.payer_name }}</h1>
+  <p>We have received your {{ payment.description|lower }} of <strong>{{ payment.amount|money }}</strong>.</p>
+  <p class="muted">Receipt {{ payment.income_entry.receipt_no }} · reference {{ payment.reference }}</p>
+  <p class="small muted">God bless you.</p>
+{% elif payment.status == "failed" %}
+  <div class="icon" style="background:var(--bad-soft);color:var(--bad)">×</div>
+  <h1>Payment not completed</h1>
+  <p class="muted">Nothing was recorded. If money left your account, contact the church office with reference {{ payment.reference }}.</p>
+  <p><a class="btn" href="{% url 'giving:give' %}">Try again</a></p>
+{% else %}
+  <div class="icon" style="background:var(--warn-soft);color:var(--warn)">…</div>
+  <h1>Waiting for confirmation</h1>
+  <p>If you approved the payment on your phone, it can take a minute to confirm.</p>
+  <p class="muted small">Reference {{ payment.reference }}. Keep it in case you need to contact the church office.</p>
+  <p><a class="btn secondary" href="{% url 'giving:return' payment.reference %}">Check again</a></p>
+{% endif %}
+{% if user.is_authenticated and user.member_id %}<p style="margin-top:1.5rem"><a href="{% url 'portal:home' %}">Back to my portal</a></p>{% endif %}
+</div>
+{% endblock %}

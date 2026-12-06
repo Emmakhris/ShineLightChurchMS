@@ -12,6 +12,7 @@ from django.db import transaction
 
 from apps.accounts.roles import ROLES
 from apps.core.models import Branch, ChurchSettings
+from apps.events.models import Facility
 from apps.finance.models import ExpenseCategory, Fund, IncomeType, Occasion, PaymentAccount
 from apps.members.models import Group, Position
 
@@ -55,6 +56,9 @@ GROUPS = [
     ("Welfare Committee", "committee"), ("Finance Committee", "committee"),
 ]
 ACCOUNTS = [("Cash Box", "cash"), ("Church Bank Account", "bank"), ("Church MoMo Wallet", "momo")]
+ONLINE_TYPES = ["Tithe", "Sunday Offering", "Thanksgiving Offering", "Special Offering", "Seed / Pledge Payment",
+                "Building Fund Contribution", "Missions Offering", "Donation"]
+FACILITIES = [("Main Auditorium", None), ("Church Office", None)]
 
 
 def resolve_permissions(specs):
@@ -96,7 +100,8 @@ class Command(BaseCommand):
         for name, code, needs_member in INCOME_TYPES:
             IncomeType.objects.get_or_create(
                 name=name,
-                defaults={"default_fund": funds[code], "requires_member": needs_member, "is_tithe": name == "Tithe"},
+                defaults={"default_fund": funds[code], "requires_member": needs_member, "is_tithe": name == "Tithe",
+                          "allow_online": name in ONLINE_TYPES},
             )
         for name in OCCASIONS:
             Occasion.objects.get_or_create(name=name, year=None)
@@ -110,5 +115,7 @@ class Command(BaseCommand):
             Position.objects.get_or_create(name=name, scope=Position.Scope.GROUP, defaults={"rank": rank * 10})
         for name, gtype in GROUPS:
             Group.objects.get_or_create(name=name, defaults={"group_type": gtype})
+        for name, capacity in FACILITIES:
+            Facility.objects.get_or_create(name=name, defaults={"capacity": capacity})
         if options["verbosity"]:
             self.stdout.write(self.style.SUCCESS("Church data is ready."))

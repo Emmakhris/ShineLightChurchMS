@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Facilities{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Facilities</h1><p class="muted">Rooms, halls and vehicles that events can book. Two events cannot book the same facility at the same time.</p></div>
+<div class="actions">{% if perms.events.add_facility %}<a class="btn" href="{% url 'events:facility_add' %}">Add facility</a>{% endif %}</div></div>
+<div class="table-wrap"><table><thead><tr><th>Facility</th><th>Capacity</th><th>Notes</th><th></th></tr></thead><tbody>
+{% for f in object_list %}<tr><td><strong>{{ f }}</strong>{% if not f.is_active %} <span class="badge grey">Not in use</span>{% endif %}</td><td>{{ f.capacity|default:"—" }}</td><td>{{ f.notes }}</td>
+<td><a href="{% url 'events:calendar' %}?facility={{ f.pk }}">Bookings</a>{% if perms.events.change_facility %} · <a href="{% url 'events:facility_edit' f.pk %}">Edit</a>{% endif %}</td></tr>
+{% empty %}<tr><td colspan="4" class="muted">No facilities yet.</td></tr>{% endfor %}</tbody></table></div>
+{% endblock %}

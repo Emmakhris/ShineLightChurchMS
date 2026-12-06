@@ -1,0 +1,13 @@
+{% extends "portal/base.html" %}
+{% block title %}Prayer requests{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Prayer requests</h1><p class="muted">Share what you would like the church to pray about. Tick “Pastors only” to keep it from the wider prayer team.</p></div></div>
+<div class="grid grid-2">
+<div class="card"><h2>New request</h2><form method="post" class="stack">{% csrf_token %}<div class="form-grid">{% for field in form %}{% include "_field.html" %}{% endfor %}</div>
+<div class="actions"><button class="btn" type="submit">Send</button></div></form></div>
+<div class="card"><h2>My requests</h2>
+{% for p in requests %}<div style="padding:.5rem 0;border-bottom:1px solid var(--line)"><div class="small muted">{{ p.created_at|date:"j M Y" }} <span class="badge {% if p.status == 'answered' %}good{% else %}grey{% endif %}">{{ p.get_status_display }}</span></div>
+<p style="margin:.25rem 0">{{ p.request|linebreaksbr }}</p>{% if p.response %}<p class="small" style="background:var(--blue-soft);padding:.5rem;border-radius:6px;margin:0"><strong>From the church:</strong> {{ p.response|linebreaksbr }}</p>{% endif %}</div>
+{% empty %}<p class="muted">None yet.</p>{% endfor %}</div>
+</div>
+{% endblock %}

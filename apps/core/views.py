@@ -4,7 +4,7 @@ from decimal import Decimal
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db.models import Count, Q, Sum
-from django.shortcuts import render
+from django.shortcuts import redirect, render
 from django.urls import reverse_lazy
 from django.views.generic import ListView, UpdateView
 
@@ -19,6 +19,8 @@ from .models import AuditLog, ChurchSettings
 @login_required
 def dashboard(request):
     user = request.user
+    if user.is_portal_only:
+        return redirect("portal:home")
     today = date.today()
     month_start = today.replace(day=1)
     week_start = today - timedelta(days=today.weekday())
@@ -80,6 +82,22 @@ def dashboard(request):
         ctx["pending_expenses"] = Expense.objects.filter(
             status__in=[Expense.Status.PENDING, Expense.Status.PARTLY_APPROVED]
         ).count()
+    if user.has_perm("giving.confirm_onlinepayment"):
+        from apps.giving.models import OnlinePayment
+
+        ctx["payments_to_check"] = OnlinePayment.objects.filter(status=OnlinePayment.Status.REVIEW).count()
+    if user.has_perm("pastoral.view_carerecord"):
+        from apps.pastoral.models import CareRecord, PrayerRequest
+
+        ctx["care_due"] = CareRecord.objects.visible_to(user).filter(
+            status=CareRecord.Status.OPEN, follow_up_date__lte=today, assigned_to=user
+        ).count()
+        if user.has_perm("pastoral.view_prayerrequest"):
+            ctx["new_prayers"] = PrayerRequest.objects.visible_to(user).filter(status=PrayerRequest.Status.NEW).count()
+    if user.has_perm("events.view_event"):
+        from apps.events.models import Event
+
+        ctx["events"] = Event.objects.upcoming().select_related("facility")[:5]
     return render(request, "core/dashboard.html", ctx)
 
 

@@ -1,0 +1,15 @@
+{% extends "base.html" %}{% load church_tags %}
+{% block title %}Edit {{ budget }}{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Edit {{ budget }}</h1><p class="muted">Enter the expected amount for the whole year. Leave 0 for lines you don't expect.</p></div>
+<div class="actions"><a class="btn secondary" href="{{ budget.get_absolute_url }}">Back to budget</a></div></div>
+<form method="post" class="stack">{% csrf_token %}
+<div class="grid grid-2">
+{% regroup lines by kind as groups %}
+{% for g in groups %}<div class="card"><h2>{% if g.grouper == "income" %}Expected income{% else %}Planned spending{% endif %}</h2>
+<table><tbody>{% for line in g.list %}<tr><td>{{ line }}</td><td class="num"><input name="line-{{ line.pk }}" value="{{ line.amount|stringformat:'s' }}" inputmode="decimal" style="width:9rem;text-align:right"></td></tr>{% endfor %}</tbody></table></div>{% endfor %}
+</div>
+<div class="field wide"><label for="notes">Notes</label><textarea name="notes" id="notes" rows="2">{{ budget.notes }}</textarea></div>
+<div class="actions"><button class="btn" type="submit">Save budget</button></div>
+</form>
+{% endblock %}

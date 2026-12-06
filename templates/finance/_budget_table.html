@@ -1,0 +1,6 @@
+{% load church_tags %}<div class="table-wrap"><table><thead><tr><th>Line</th><th class="num">Budget</th><th class="num">Actual</th><th class="num">Variance</th><th style="width:22%">Used</th></tr></thead><tbody>
+{% for r in rows %}<tr><td>{{ r.name }}</td><td class="num">{{ r.budget|money }}</td><td class="num">{{ r.actual|money }}</td>
+<td class="num" style="color:{% if r.variance >= 0 %}var(--good){% else %}var(--bad){% endif %}">{{ r.variance|money }}</td>
+<td>{% if r.percent is not None %}<div class="bar-track"><div class="bar" style="width:{% if r.percent > 100 %}100{% else %}{{ r.percent }}{% endif %}%"></div></div><span class="small muted">{{ r.percent }}%</span>{% endif %}</td></tr>
+{% empty %}<tr><td colspan="5" class="muted">Nothing here.</td></tr>{% endfor %}</tbody>
+<tfoot><tr><td>Total</td><td class="num">{{ total_budget|money }}</td><td class="num">{{ total_actual|money }}</td><td></td><td></td></tr></tfoot></table></div>

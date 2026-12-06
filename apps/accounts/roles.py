@@ -5,6 +5,11 @@ Permissions are "app_label.codename". "*.app" means every model permission in th
 
 ROLES = {
     "Head pastor": [
+        "*.events",
+        "*.pastoral",
+        "finance.approve_budget",
+        "giving.view_onlinepayment",
+        "accounts.invite_portal_user",
         "*.members",
         "*.attendance",
         "*.messaging",
@@ -18,6 +23,9 @@ ROLES = {
         "core.view_audit_trail",
     ],
     "Church administrator": [
+        "*.events",
+        "accounts.invite_portal_user",
+        "pastoral.add_prayerrequest",
         "*.members",
         "*.attendance",
         "*.messaging",
@@ -27,6 +35,14 @@ ROLES = {
         "accounts.view_user",
     ],
     "Treasurer": [
+        "finance.add_transfer",
+        "finance.change_transfer",
+        "finance.add_reconciliation",
+        "finance.add_budget",
+        "finance.change_budget",
+        "giving.view_onlinepayment",
+        "giving.confirm_onlinepayment",
+        "events.view_event",
         "members.view_member",
         "members.view_household",
         "members.view_group",
@@ -57,12 +73,14 @@ ROLES = {
         "messaging.add_message",
     ],
     "Finance approver": [
+        "giving.view_onlinepayment",
         "members.view_member",
         "finance.view_*",
         "finance.approve_expense",
         "finance.view_giving",
     ],
     "Welfare officer": [
+        "events.view_event",
         "members.view_member",
         "members.view_group",
         "*.welfare",
@@ -70,6 +88,10 @@ ROLES = {
         "messaging.view_message",
     ],
     "Group leader": [
+        "events.view_event",
+        "events.add_event",
+        "events.view_eventregistration",
+        "events.add_eventregistration",
         "members.view_member",
         "members.change_member",
         "members.view_group",
@@ -81,6 +103,7 @@ ROLES = {
         "accounts.scope_to_own_groups",
     ],
     "Usher": [
+        "events.view_event",
         "members.view_member",
         "attendance.view_meeting",
         "attendance.add_meeting",
@@ -91,10 +114,21 @@ ROLES = {
         "attendance.view_visitor",
     ],
     "Follow-up team": [
+        "events.view_event",
         "members.view_member",
         "attendance.view_visitor",
         "attendance.change_visitor",
         "attendance.add_followupnote",
         "attendance.view_followupnote",
+    ],
+    "Pastoral team": [
+        "members.view_member",
+        "pastoral.view_carerecord",
+        "pastoral.add_carerecord",
+        "pastoral.change_carerecord",
+        "pastoral.view_prayerrequest",
+        "pastoral.add_prayerrequest",
+        "pastoral.change_prayerrequest",
+        "events.view_event",
     ],
 }

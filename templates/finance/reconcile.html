@@ -1,0 +1,47 @@
+{% extends "base.html" %}{% load church_tags %}
+{% block title %}Reconcile{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Reconcile {% if account %}{{ account }}{% else %}an account{% endif %}</h1>
+{% if account %}<p class="muted">Statement of {{ form.cleaned_data.statement_date|date:"j F Y" }} · closing balance {{ form.cleaned_data.statement_balance|money }}</p>{% endif %}</div>
+<div class="actions"><a class="btn secondary" href="{% url 'finance:reconciliation_list' %}">Back</a></div></div>
+{% if not account %}
+<div class="card"><form method="get" class="stack"><div class="form-grid">{% for field in form %}{% include "_field.html" %}{% endfor %}</div><div class="actions"><button class="btn" type="submit">Continue</button></div></form></div>
+{% else %}
+<form method="post" class="stack">{% csrf_token %}
+{% for f in form %}{{ f.as_hidden }}{% endfor %}
+<div class="grid grid-3" style="margin-bottom:1rem">
+  <div class="card stat"><div class="label">Already matched before</div><div class="value">{{ cleared_before|money }}</div></div>
+  <div class="card stat"><div class="label">Matched balance with ticked items</div><div class="value" id="cleared">{{ cleared_before|money }}</div></div>
+  <div class="card stat"><div class="label">Difference from statement</div><div class="value" id="diff">—</div></div>
+</div>
+<p class="small muted">Book balance on the statement date: {{ book_balance|money }}. Tick every item that appears on the statement. The difference should reach zero.</p>
+<div class="table-wrap"><table><thead><tr><th><input type="checkbox" id="all" title="Tick all"></th><th>Date</th><th>Ref</th><th>Details</th><th class="num">Money in</th><th class="num">Money out</th></tr></thead><tbody>
+{% for i in items %}<tr><td><input type="checkbox" name="item" value="{{ i.key }}" data-amount="{% if i.in %}{{ i.in|stringformat:'s' }}{% else %}-{{ i.out|stringformat:'s' }}{% endif %}" {% if i.key in ticked %}checked{% endif %}></td>
+<td>{{ i.date|date:"j M Y" }}</td><td>{{ i.ref }}</td><td>{{ i.desc }}{% if i.detail %} <span class="small muted">· {{ i.detail }}</span>{% endif %}</td>
+<td class="num">{% if i.in %}{{ i.in|money }}{% endif %}</td><td class="num">{% if i.out %}{{ i.out|money }}{% endif %}</td></tr>
+{% empty %}<tr><td colspan="6" class="muted">Every item up to this date is already matched.</td></tr>{% endfor %}</tbody></table></div>
+<div class="field wide" style="margin-top:1rem"><label for="notes">Notes (required if there is a difference)</label><textarea name="notes" id="notes" rows="2">{{ notes }}</textarea></div>
+<div class="actions"><button class="btn" type="submit">Save reconciliation</button></div>
+</form>
+<script>
+(function(){
+  const statement = parseFloat("{{ form.cleaned_data.statement_balance|stringformat:'s' }}");
+  const before = parseFloat("{{ cleared_before|stringformat:'s' }}");
+  const sym = "{{ church.currency_symbol }}";
+  const fmt = n => sym + " " + n.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
+  const boxes = [...document.querySelectorAll('input[name=item]')];
+  function update(){
+    const cleared = boxes.filter(b => b.checked).reduce((t, b) => t + parseFloat(b.dataset.amount), before);
+    const diff = Math.round((statement - cleared) * 100) / 100;
+    document.getElementById('cleared').textContent = fmt(cleared);
+    const d = document.getElementById('diff');
+    d.textContent = diff === 0 ? "Balanced" : fmt(diff);
+    d.style.color = diff === 0 ? "var(--good)" : "var(--bad)";
+  }
+  boxes.forEach(b => b.addEventListener('change', update));
+  document.getElementById('all').addEventListener('change', e => { boxes.forEach(b => b.checked = e.target.checked); update(); });
+  update();
+})();
+</script>
+{% endif %}
+{% endblock %}

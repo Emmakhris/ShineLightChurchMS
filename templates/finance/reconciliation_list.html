@@ -1,0 +1,15 @@
+{% extends "base.html" %}{% load church_tags %}
+{% block title %}Bank reconciliation{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Bank and MoMo reconciliation</h1><p class="muted">Each month, tick off the items on the bank or MoMo statement. Anything left over is money in transit or a mistake to find.</p></div></div>
+{% if perms.finance.add_reconciliation %}
+<div class="card" style="margin-bottom:1.25rem"><h2>Start a reconciliation</h2>
+<form method="get" action="{% url 'finance:reconcile' %}" class="stack"><div class="form-grid">{% for field in form %}{% include "_field.html" %}{% endfor %}</div>
+<div class="actions"><button class="btn" type="submit">Continue</button></div></form></div>{% endif %}
+<div class="table-wrap"><table><thead><tr><th>Account</th><th>Statement date</th><th class="num">Statement</th><th class="num">Ticked items</th><th class="num">Difference</th><th class="num">Outstanding in books</th><th>By</th></tr></thead><tbody>
+{% for r in object_list %}<tr><td>{{ r.account }}</td><td>{{ r.statement_date|date:"j M Y" }}</td><td class="num">{{ r.statement_balance|money }}</td><td class="num">{{ r.cleared_balance|money }} <span class="small muted">({{ r.items_cleared }})</span></td>
+<td class="num">{% if r.difference %}<span class="badge bad" title="{{ r.notes }}">{{ r.difference|money }}</span>{% else %}<span class="badge good">Balanced</span>{% endif %}</td>
+<td class="num">{{ r.outstanding|money }}</td><td>{{ r.created_by|default:"—" }}{% if r.notes %}<div class="small muted">{{ r.notes|truncatechars:80 }}</div>{% endif %}</td></tr>
+{% empty %}<tr><td colspan="7" class="muted">No reconciliations yet.</td></tr>{% endfor %}</tbody></table></div>
+{% include "_pagination.html" %}
+{% endblock %}

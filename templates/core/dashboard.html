@@ -49,11 +49,20 @@
     {% if new_visitors %}<p style="margin-top:1rem"><a href="{% url 'attendance:visitor_list' %}?status=new">{{ new_visitors }} visitor{{ new_visitors|pluralize }} not yet contacted</a></p>{% endif %}
     {% if my_followups %}<p><a href="{% url 'attendance:visitor_list' %}?mine=1&due=1">{{ my_followups }} follow-up{{ my_followups|pluralize }} due for you</a></p>{% endif %}
     {% if pending_claims %}<p><a href="{% url 'welfare:claim_list' %}?status=pending">{{ pending_claims }} welfare claim{{ pending_claims|pluralize }} awaiting a decision</a></p>{% endif %}
+    {% if payments_to_check %}<p><a href="{% url 'giving:payment_list' %}?status=review">{{ payments_to_check }} online payment{{ payments_to_check|pluralize }} to check</a></p>{% endif %}
+    {% if care_due %}<p><a href="{% url 'pastoral:care_list' %}?show=mine">{{ care_due }} pastoral follow-up{{ care_due|pluralize }} due for you</a></p>{% endif %}
+    {% if new_prayers %}<p><a href="{% url 'pastoral:prayer_list' %}">{{ new_prayers }} new prayer request{{ new_prayers|pluralize }}</a></p>{% endif %}
   </div>
   {% endif %}
 </div>
+{% if events %}
+<div class="card" style="margin-top:1.25rem"><h2>Coming up</h2>
+  {% for ev in events %}<div style="display:flex;justify-content:space-between;padding:.3rem 0;border-bottom:1px solid var(--line)"><a href="{{ ev.get_absolute_url }}">{{ ev.title }}</a><span class="small muted">{{ ev.start|date:"D j M, H:i" }}{% if ev.place %} · {{ ev.place }}{% endif %}</span></div>{% endfor %}
+  <p class="small" style="margin:.5rem 0 0"><a href="{% url 'events:calendar' %}">Open the calendar</a></p>
+</div>
+{% endif %}
 {% if projects %}
-<div class="card"><h2>Projects</h2>
+<div class="card" style="margin-top:1.25rem"><h2>Projects</h2>
   {% for p in projects %}<div style="margin-bottom:.75rem"><div style="display:flex;justify-content:space-between"><a href="{{ p.get_absolute_url }}"><strong>{{ p }}</strong></a><span class="small">{{ p.raised|money }} of {{ p.target_amount|money }} ({{ p.percent }}%)</span></div>
   <div class="bar-track" style="height:10px;margin-top:.25rem"><div class="bar" style="height:10px;width:{{ p.percent }}%;background:var(--gold)"></div></div></div>{% endfor %}
 </div>

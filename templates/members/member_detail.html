@@ -49,6 +49,24 @@
       {% for r in recent_attendance %}<div style="display:flex;justify-content:space-between;padding:.25rem 0"><a href="{{ r.meeting.get_absolute_url }}">{{ r.meeting.title }}</a><span class="small">{{ r.meeting.date|date:"j M" }} {% if r.present %}<span class="badge good">Present</span>{% else %}<span class="badge grey">Absent</span>{% endif %}</span></div>
       {% empty %}<p class="muted">No attendance marked yet.</p>{% endfor %}
     </div>
+    {% if perms.accounts.invite_portal_user %}
+    <div class="card"><h2>Member portal</h2>
+      {% with acct=object.user_account %}
+      {% if acct and not acct.is_portal_only %}<p class="small muted">Has a staff login ({{ acct.username }}), which also opens their portal.</p>
+      {% else %}
+        {% if acct and acct.is_active %}<p class="small">Login <strong>{{ acct.username }}</strong>{% if acct.last_login %}, last signed in {{ acct.last_login|date:"j M Y" }}{% else %}, not signed in yet{% endif %}.</p>
+        {% elif acct %}<p class="small muted">Portal access is turned off.</p>
+        {% else %}<p class="small muted">No portal login yet. The member could see their giving, welfare and pledges, give online and send prayer requests.</p>{% endif %}
+        <form method="post" action="{% url 'accounts:portal_access' object.pk %}" style="display:flex;gap:.5rem;flex-wrap:wrap;align-items:center">{% csrf_token %}
+          <input type="hidden" name="action" value="give">
+          {% if object.phone %}<label class="check-inline small"><input type="checkbox" name="send_sms" value="1" checked> Send login by SMS</label>{% endif %}
+          <button class="btn secondary small" type="submit">{% if acct %}New temporary password{% else %}Give portal access{% endif %}</button>
+        </form>
+        {% if acct and acct.is_active %}<form method="post" action="{% url 'accounts:portal_access' object.pk %}" style="margin-top:.5rem">{% csrf_token %}<input type="hidden" name="action" value="revoke"><button class="linkbtn small" type="submit">Turn off portal access</button></form>{% endif %}
+      {% endif %}
+      {% endwith %}
+    </div>
+    {% endif %}
     {% if giving is not None %}
     <div class="card"><h2>Recent giving</h2>
       {% for e in giving %}<div style="display:flex;justify-content:space-between;padding:.25rem 0"><span>{{ e.income_type }} <span class="muted small">{{ e.date|date:"j M Y" }}</span></span><span class="num">{{ e.amount|money }}</span></div>

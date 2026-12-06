@@ -1,0 +1,21 @@
+{% extends "portal/base.html" %}
+{% block title %}My details{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>My details</h1><p class="muted">Keep your contact details up to date. To change your name, date of birth or other records, contact the church office.</p></div></div>
+<div class="grid grid-2">
+<div class="card"><form method="post" class="stack">{% csrf_token %}{{ form.non_field_errors }}
+<div class="form-grid">{% for field in form %}{% include "_field.html" %}{% endfor %}</div>
+<div class="actions"><button class="btn" type="submit">Save my details</button></div></form></div>
+<div class="card"><h2>What the church keeps</h2>
+<dl class="facts">
+  <dt>Name</dt><dd>{{ object.full_name }}</dd>
+  <dt>Member ID</dt><dd>{{ object.member_no }}</dd>
+  <dt>Date of birth</dt><dd>{{ object.date_of_birth|date:"j F Y"|default:"—" }}</dd>
+  <dt>Household</dt><dd>{{ object.household|default:"—" }}</dd>
+  <dt>Groups</dt><dd>{% for g in object.church_groups.all %}{{ g }}{% if not forloop.last %}, {% endif %}{% empty %}—{% endfor %}</dd>
+  <dt>Joined</dt><dd>{{ object.date_joined|date:"j M Y"|default:"—" }}</dd>
+  <dt>Baptised</dt><dd>{{ object.baptism_date|date:"j M Y"|default:"—" }}</dd>
+</dl>
+<p class="small muted" style="margin-top:1rem">{{ church.privacy_notice }}</p></div>
+</div>
+{% endblock %}

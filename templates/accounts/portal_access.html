@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Portal login for {{ member }}{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Portal login for {{ member }}</h1><p class="muted">Give these details to the member. The password is shown only once and must be changed at first sign-in.</p></div>
+<div class="actions"><a class="btn secondary" href="{{ member.get_absolute_url }}">Back to member</a></div></div>
+<div class="card" style="max-width:560px">
+<dl class="facts">
+  <dt>Sign-in page</dt><dd>{{ login_url }}</dd>
+  <dt>Username</dt><dd><strong style="font-size:1.2rem">{{ portal_user.username }}</strong></dd>
+  <dt>Temporary password</dt><dd><strong style="font-size:1.2rem;font-family:monospace;letter-spacing:.05em">{{ password }}</strong></dd>
+</dl>
+{% if sms_sent %}<p class="badge good">Sent by SMS to {{ member.phone }}</p>{% endif %}
+<p class="small muted" style="margin-top:1rem">In the portal the member can see their own giving, welfare dues and pledges, update their contact details, give online, register for events and send prayer requests. They cannot see anyone else's records.</p>
+</div>
+{% endblock %}

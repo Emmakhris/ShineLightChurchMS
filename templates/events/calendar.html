@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Church calendar{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Church calendar</h1><p class="muted">Services, programmes, meetings and facility bookings.</p></div>
+<div class="actions">
+  {% if perms.events.add_event %}<a class="btn" href="{% url 'events:event_add' %}">New event</a>{% endif %}
+  {% if perms.events.view_facility %}<a class="btn secondary" href="{% url 'events:facility_list' %}">Facilities</a>{% endif %}
+</div></div>
+<div class="filters" style="display:flex;align-items:center;gap:.75rem;margin-bottom:.75rem">
+  <a class="btn secondary small" href="?month={{ prev|date:'Y-m' }}{% if request.GET.facility %}&facility={{ request.GET.facility }}{% endif %}">‹ {{ prev|date:"M" }}</a>
+  <h2 style="margin:0;min-width:10rem;text-align:center">{{ month|date:"F Y" }}</h2>
+  <a class="btn secondary small" href="?month={{ next|date:'Y-m' }}{% if request.GET.facility %}&facility={{ request.GET.facility }}{% endif %}">{{ next|date:"M" }} ›</a>
+  <a class="small" href="?">Today</a>
+  <form method="get" style="margin-left:auto"><input type="hidden" name="month" value="{{ month|date:'Y-m' }}">
+    <select name="facility" onchange="this.form.submit()"><option value="">All facilities</option>{% for f in facilities %}<option value="{{ f.pk }}" {% if request.GET.facility == f.pk|stringformat:"s" %}selected{% endif %}>{{ f }}</option>{% endfor %}</select></form>
+</div>
+<table class="cal"><thead><tr><th>Mon</th><th>Tue</th><th>Wed</th><th>Thu</th><th>Fri</th><th>Sat</th><th>Sun</th></tr></thead><tbody>
+{% for week in weeks %}<tr>{% for day, events in week %}
+<td class="{% if day.month != month.month %}other{% endif %}{% if day == today %} today{% endif %}">
+  <div class="day">{% if perms.events.add_event %}<a href="{% url 'events:event_add' %}?date={{ day|date:'Y-m-d' }}" title="Add an event on this day" style="color:inherit">{{ day.day }}</a>{% else %}{{ day.day }}{% endif %}</div>
+  {% for ev in events %}<a class="ev {{ ev.category }}" href="{{ ev.get_absolute_url }}" title="{{ ev.title }}{% if ev.place %} · {{ ev.place }}{% endif %}"{% if ev.status == 'cancelled' %} style="text-decoration:line-through;opacity:.6"{% endif %}>{{ ev.start|time:"H:i" }} {{ ev.title }}</a>{% endfor %}
+</td>{% endfor %}</tr>{% endfor %}
+</tbody></table>
+<div class="card" style="margin-top:1.25rem"><h2>Coming up</h2>
+{% for ev in upcoming %}<div style="display:flex;justify-content:space-between;padding:.35rem 0;border-bottom:1px solid var(--line)"><a href="{{ ev.get_absolute_url }}"><strong>{{ ev.title }}</strong></a>
+<span class="small muted">{{ ev.start|date:"D j M, H:i" }}{% if ev.place %} · {{ ev.place }}{% endif %}{% if ev.registration_required %} · {{ ev.registered }}{% if ev.capacity %}/{{ ev.capacity }}{% endif %} registered{% endif %}</span></div>
+{% empty %}<p class="muted">Nothing scheduled.</p>{% endfor %}</div>
+{% endblock %}

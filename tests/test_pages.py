@@ -64,6 +64,9 @@ class PageSmokeTests(TestCase):
             ("giving:give", []), ("giving:payment_list", []),
             ("events:calendar", []), ("events:event_add", []), ("events:facility_list", []), ("events:facility_add", []),
             ("pastoral:care_list", []), ("pastoral:care_add", []), ("pastoral:prayer_list", []), ("pastoral:prayer_add", []),
+            ("rosters:team_list", []), ("rosters:team_add", []), ("checkin:session_list", []),
+            ("checkin:child_profile", [m.pk]), ("assets:asset_list", []), ("assets:asset_add", []),
+            ("assets:category_add", []), ("portal:duties", []),
             ("portal:home", []), ("portal:giving", []), ("portal:profile", []), ("portal:events", []), ("portal:prayer", []),
         ]
 

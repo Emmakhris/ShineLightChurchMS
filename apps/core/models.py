@@ -91,6 +91,14 @@ class ChurchSettings(models.Model):
     birthday_message = models.TextField(
         default="Happy birthday {first_name}! The {church} family celebrates you today. May God bless you abundantly."
     )
+    roster_reminders = models.BooleanField(
+        "Send roster reminders", default=False,
+        help_text="Text people two days before they serve (runs with the daily jobs).",
+    )
+    roster_message = models.TextField(
+        default="Dear {first_name}, reminder: you are serving as {position} ({team}) at {service} on {date}. "
+                "Reply in the member portal if you can't make it. {church}"
+    )
     receipt_message = models.TextField(
         default="Dear {first_name}, we have received your {type} of {amount} ({receipt}). Thank you and God bless you. {church}"
     )

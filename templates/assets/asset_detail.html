@@ -1,0 +1,25 @@
+{% extends "base.html" %}{% load church_tags %}
+{% block title %}{{ object }}{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>{{ object.name }}</h1><p class="muted">{{ object.tag_no }} · {{ object.category }}{% if object.quantity > 1 %} · {{ object.quantity }} items{% endif %}
+<span class="badge {% if object.condition == 'good' %}good{% elif object.condition == 'poor' %}bad{% else %}warn{% endif %}">{{ object.get_condition_display }}</span> <span class="badge">{{ object.get_status_display }}</span></p></div>
+<div class="actions">{% if perms.assets.change_asset %}<a class="btn secondary" href="{% url 'assets:asset_edit' object.pk %}">Edit</a>{% endif %}<button class="btn secondary" onclick="window.print()">Print</button></div></div>
+<div class="grid grid-2">
+<div class="card">{% if object.photo %}<img src="{{ object.photo.url }}" alt="" style="max-width:100%;max-height:220px;border-radius:8px;margin-bottom:.75rem">{% endif %}
+<dl class="facts">
+  <dt>Where</dt><dd>{{ object.location|default:"—" }} {{ object.location_note }}</dd>
+  <dt>Looked after by</dt><dd>{% if object.custodian %}<a href="{{ object.custodian.get_absolute_url }}">{{ object.custodian }}</a>{% else %}—{% endif %}</dd>
+  <dt>Serial number</dt><dd>{{ object.serial_number|default:"—" }}</dd>
+  <dt>Bought</dt><dd>{{ object.purchase_date|date:"j M Y"|default:"—" }}{% if object.supplier %} from {{ object.supplier }}{% endif %}</dd>
+  <dt>Cost</dt><dd>{{ object.cost|money }}{% if object.funded_by %} <span class="small muted">({{ object.funded_by }})</span>{% endif %}</dd>
+  <dt>Value today</dt><dd>{{ object.book_value|money }}{% if object.category.useful_life_years %} <span class="small muted">over {{ object.category.useful_life_years }} years</span>{% endif %}</dd>
+  <dt>Warranty</dt><dd>{% if object.warranty_until %}{{ object.warranty_until|date:"j M Y" }} {% if object.warranty_active %}<span class="badge good">Active</span>{% else %}<span class="badge grey">Expired</span>{% endif %}{% else %}—{% endif %}</dd>
+  {% if object.disposed_on %}<dt>Left the church</dt><dd>{{ object.disposed_on|date:"j M Y" }}: {{ object.disposal_note }}</dd>{% endif %}
+</dl>{% if object.notes %}<p>{{ object.notes|linebreaksbr }}</p>{% endif %}</div>
+<div class="card"><h2>Maintenance and repairs <span class="small muted">({{ object.maintenance_cost|money }} so far)</span></h2>
+{% for m in object.maintenance.all %}<div style="padding:.35rem 0;border-bottom:1px solid var(--line)"><div style="display:flex;justify-content:space-between"><strong>{{ m.description }}</strong><span class="num">{{ m.cost|money }}</span></div>
+<div class="small muted">{{ m.date|date:"j M Y" }}{% if m.done_by %} · {{ m.done_by }}{% endif %}{% if m.expense %} · <a href="{{ m.expense.get_absolute_url }}">{{ m.expense.voucher_no }}</a>{% endif %}{% if m.next_due %} · next due {{ m.next_due|date:"j M Y" }}{% endif %}</div></div>
+{% empty %}<p class="muted">None recorded.</p>{% endfor %}
+{% if perms.assets.add_maintenance %}<form method="post" action="{% url 'assets:maintenance_add' object.pk %}" class="stack no-print" style="margin-top:1rem">{% csrf_token %}<div class="form-grid">{% for field in maintenance_form %}{% include "_field.html" %}{% endfor %}</div><button class="btn secondary small" type="submit">Record maintenance</button></form>{% endif %}
+</div></div>
+{% endblock %}

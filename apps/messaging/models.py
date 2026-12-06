@@ -14,7 +14,7 @@ class Message(TimeStampedModel):
         MANUAL = "manual", "Sent by a person"
         RECEIPT = "receipt", "Giving receipt"
         BIRTHDAY = "birthday", "Birthday greeting"
-        REMINDER = "reminder", "Pledge reminder"
+        REMINDER = "reminder", "Reminder"
 
     class Status(models.TextChoices):
         SENT = "sent", "Sent"

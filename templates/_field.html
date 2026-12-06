@@ -1,4 +1,4 @@
-<div class="field{% if field.field.widget.input_type == 'checkbox' or field.name == 'description' or field.name == 'notes' or field.name == 'privacy_notice' or field.name == 'receipt_message' or field.name == 'birthday_message' or field.name == 'body' or field.name == 'note' or field.name == 'prayer_request' or field.name == 'request' or field.name == 'response' or field.name == 'summary' or field.name == 'groups' or field.name == 'roles' %} wide{% endif %}">
+<div class="field{% if field.field.widget.input_type == 'checkbox' or field.name == 'description' or field.name == 'notes' or field.name == 'privacy_notice' or field.name == 'receipt_message' or field.name == 'birthday_message' or field.name == 'roster_message' or field.name == 'body' or field.name == 'note' or field.name == 'prayer_request' or field.name == 'request' or field.name == 'response' or field.name == 'summary' or field.name == 'groups' or field.name == 'roles' %} wide{% endif %}">
   {% if field.field.widget.input_type == 'checkbox' %}
     <label class="check-inline">{{ field }} {{ field.label }}</label>
   {% else %}

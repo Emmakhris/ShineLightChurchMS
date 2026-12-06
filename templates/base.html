@@ -30,9 +30,12 @@
         {% if perms.attendance.view_visitor %}<a href="{% url 'attendance:visitor_list' %}" class="{% if '/visitors' in path %}active{% endif %}">Visitors and follow-up</a>{% endif %}
         {% if perms.attendance.view_meeting and not perms.accounts.scope_to_own_groups or user.is_superuser %}<a href="{% url 'attendance:report' %}" class="{% if '/attendance/report' in path %}active{% endif %}">Attendance report</a>{% endif %}
       {% endif %}
-      {% if perms.events.view_event or perms.pastoral.view_carerecord or perms.pastoral.view_prayerrequest %}
+      {% if perms.events.view_event or perms.pastoral.view_carerecord or perms.pastoral.view_prayerrequest or perms.rosters.view_team or perms.checkin.view_checkin or perms.assets.view_asset %}
         <div class="section">Church life</div>
         {% if perms.events.view_event %}<a href="{% url 'events:calendar' %}" class="{% if path|slice:':10' == '/calendar/' %}active{% endif %}">Calendar and events</a>{% endif %}
+        {% if perms.rosters.view_team %}<a href="{% url 'rosters:team_list' %}" class="{% if '/rosters/' in path %}active{% endif %}">Volunteer rosters</a>{% endif %}
+        {% if perms.checkin.view_checkin %}<a href="{% url 'checkin:session_list' %}" class="{% if '/checkin/' in path %}active{% endif %}">Children's check-in</a>{% endif %}
+        {% if perms.assets.view_asset %}<a href="{% url 'assets:asset_list' %}" class="{% if '/assets/' in path %}active{% endif %}">Church assets</a>{% endif %}
         {% if perms.pastoral.view_carerecord %}<a href="{% url 'pastoral:care_list' %}" class="{% if path|slice:':6' == '/care/' and '/prayer' not in path %}active{% endif %}">Pastoral care</a>{% endif %}
         {% if perms.pastoral.view_prayerrequest %}<a href="{% url 'pastoral:prayer_list' %}" class="{% if '/care/prayer' in path %}active{% endif %}">Prayer requests</a>{% endif %}
       {% endif %}

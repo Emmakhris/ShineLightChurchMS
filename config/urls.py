@@ -27,6 +27,9 @@ urlpatterns = [
     path("me/", include("apps.portal.urls")),
     path("calendar/", include("apps.events.urls")),
     path("care/", include("apps.pastoral.urls")),
+    path("rosters/", include("apps.rosters.urls")),
+    path("checkin/", include("apps.checkin.urls")),
+    path("assets/", include("apps.assets.urls")),
 ]
 
 if settings.DEBUG:

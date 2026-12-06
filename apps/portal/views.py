@@ -134,3 +134,42 @@ class PrayerView(MemberRequiredMixin, TemplateView):
             messages.success(request, "Thank you. Your prayer request has been sent to the church.")
             return redirect("portal:prayer")
         return self.render_to_response(self.get_context_data(form=form))
+
+
+class DutiesView(MemberRequiredMixin, TemplateView):
+    """The member's serving rota: confirm or decline duties and say when they are away."""
+
+    template_name = "portal/duties.html"
+
+    def get_context_data(self, **kwargs):
+        from apps.rosters.forms import UnavailabilityForm
+
+        ctx = super().get_context_data(**kwargs)
+        today = date.today()
+        ctx["duties"] = self.member.duties.filter(service__date__gte=today).select_related("service", "position__team")
+        ctx["away"] = self.member.unavailable.filter(end__gte=today)
+        ctx.setdefault("form", UnavailabilityForm())
+        return ctx
+
+    def post(self, request):
+        from apps.rosters.forms import UnavailabilityForm
+        from apps.rosters.models import Duty
+
+        action = request.POST.get("action")
+        if action in ("confirm", "decline"):
+            duty = get_object_or_404(Duty, pk=request.POST.get("duty"), member=self.member, service__date__gte=date.today())
+            duty.status = Duty.Status.CONFIRMED if action == "confirm" else Duty.Status.DECLINED
+            duty.note = request.POST.get("note", "")[:255]
+            duty.save()
+            messages.success(request, "Thank you, the team leader can see your answer.")
+        elif action == "remove_away":
+            self.member.unavailable.filter(pk=request.POST.get("away")).delete()
+        else:
+            form = UnavailabilityForm(request.POST)
+            if not form.is_valid():
+                return self.render_to_response(self.get_context_data(form=form))
+            away = form.save(commit=False)
+            away.member = self.member
+            away.save()
+            messages.success(request, "Noted. You won't be rostered on those dates.")
+        return redirect("portal:duties")

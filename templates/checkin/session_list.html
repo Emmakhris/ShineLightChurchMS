@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Children's check-in{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Children's check-in</h1><p class="muted">Children are checked in with a code printed on their tag and on the parent's tag. They are only released to someone with the matching code.</p></div></div>
+<div class="grid grid-2">
+<div class="table-wrap"><table><thead><tr><th>Session</th><th>Checked in</th><th></th></tr></thead><tbody>
+{% for s in object_list %}<tr><td><a href="{{ s.get_absolute_url }}"><strong>{{ s.name }}</strong></a><div class="small muted">{{ s.date|date:"D j M Y" }}</div></td><td>{{ s.checkins.count }}</td><td>{% if s.is_open %}<span class="badge good">Open</span>{% else %}<span class="badge grey">Closed</span>{% endif %}</td></tr>
+{% empty %}<tr><td colspan="3" class="muted">No sessions yet.</td></tr>{% endfor %}</tbody></table>{% include "_pagination.html" %}</div>
+{% if perms.checkin.add_session %}<div class="card"><h2>Start a session</h2><form method="post" class="stack">{% csrf_token %}<div class="form-grid">{% for field in form %}{% include "_field.html" %}{% endfor %}</div>
+<div class="actions"><button class="btn" type="submit">Open check-in desk</button></div></form></div>{% endif %}
+</div>
+{% endblock %}

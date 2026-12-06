@@ -3,7 +3,7 @@
 A web app for running the church: members and leadership, attendance, and finances (tithes,
 offerings, special offerings, expenses with approval). Built with Django 5.2 and PostgreSQL 16.
 
-Phases 1 (Foundation), 2 (Welfare, projects and outreach) and 3 (Self-service) of the [project plan](https://claude.ai/artifact/1HMzAXppdyiosyW5DLNUdz) are built.
+Phases 1 to 4 of the [project plan](https://claude.ai/artifact/1HMzAXppdyiosyW5DLNUdz) are built.
 
 ## What is in Phase 1
 
@@ -49,7 +49,7 @@ The sender ID (default `ShineLight`) is set under **Church settings** and must b
 with your provider. For email set `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_HOST_USER`,
 `EMAIL_HOST_PASSWORD` and `DEFAULT_FROM_EMAIL`.
 
-### Daily jobs (birthday greetings)
+### Daily jobs (birthday greetings and roster reminders)
 
 Run once a day, e.g. 7 AM:
 
@@ -84,6 +84,16 @@ New role: **Pastoral team**. The Head pastor sees confidential care records and 
 To try it without money, set `PAYMENT_BACKEND=fake` with `DJANGO_DEBUG=True`: a test page stands in for Hubtel.
 Online gifts land in the account "Online giving (Hubtel)"; record Hubtel's settlements to the bank as transfers.
 
+## What Phase 4 adds
+
+| Area | What you can do |
+| --- | --- |
+| Volunteer rosters (`/rosters/`) | Teams (Ushers and Media are set up for you) with positions and how many people each needs. Add weekly services, then **Fill empty places** shares duties fairly, skipping anyone away or already serving. Members confirm or decline in the portal (**Serving**) and add dates they are away. Optional SMS reminder two days before (Church settings). Print or export to Excel. |
+| Children's check-in (`/checkin/`) | Open a session, find a family, check the children in together and print a tag for each child plus a parent tag with the same 4-letter code. Children are released only to someone with that code. Allergies show on the desk and the child's tag. Checked-in children are marked present when the session is linked to a service. |
+| Church assets (`/assets/`) | Register property with tag numbers (AST-00001), location, custodian, condition, cost, warranty and photo. Value today uses straight-line depreciation per category. Maintenance and repair log linked to payment vouchers, servicing reminders, and an Excel export of the register. |
+
+New roles: **Children's ministry** (check-in desk) and **Facilities and assets**. Group leaders can manage their team's roster.
+
 ## Roles
 
 Created by `python manage.py setup_church`. Give each user one or more roles under **Users and roles**.
@@ -97,6 +107,8 @@ Created by `python manage.py setup_church`. Give each user one or more roles und
 | Finance approver | Approve or reject expenses. |
 | Welfare officer | Run welfare: enrolment, dues, claims and approval. |
 | Follow-up team | Follow up visitors assigned to them. |
+| Children's ministry | Run the children's check-in desk and keep children's allergy and pick-up details. |
+| Facilities and assets | Keep the asset register and maintenance log. |
 | Pastoral team | Record pastoral care and handle prayer requests (not confidential records unless assigned). |
 | Group leader | Sees and takes attendance only for the groups they lead. Link their user to their member record. |
 | Usher | Create services, record headcounts and visitors. |
@@ -172,12 +184,15 @@ apps/giving/       online giving through Hubtel
 apps/portal/       member portal
 apps/events/       calendar, events, facilities
 apps/pastoral/     pastoral care and prayer requests
+apps/rosters/      volunteer teams and rosters
+apps/checkin/      children's check-in
+apps/assets/       asset register and maintenance
 templates/         pages (Django templates)
 static/            stylesheet (royal blue and gold) and htmx
 tests/             automated tests
 deploy/            Nginx config and backup script
 ```
 
-## Next: Phase 4
+## Still to come
 
-Volunteer rosters, children's check-in, church assets, multi-branch view and a mobile app (see the plan).
+Multi-branch head-office view and a REST API for a mobile app (Phase 4, part 2), when the church needs them.

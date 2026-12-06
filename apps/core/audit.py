@@ -8,7 +8,7 @@ from django.dispatch import receiver
 from .middleware import get_current_user
 
 TRACKED_APPS = {
-    "members", "attendance", "finance", "accounts", "core", "welfare", "projects", "giving", "events", "pastoral",
+    "members", "attendance", "finance", "accounts", "core", "welfare", "projects", "giving", "events", "pastoral", "rosters", "checkin", "assets",
 }
 SKIP_MODELS = {"AuditLog", "Session"}
 SKIP_FIELDS = {"updated_at", "created_at", "password", "last_login"}

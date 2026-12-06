@@ -1,0 +1,23 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Tags {{ code }}</title><link rel="stylesheet" href="{% static 'css/app.css' %}">
+<style>
+  body { background: #fff; padding: 1rem; }
+  .tags { display: flex; flex-wrap: wrap; gap: .5rem; }
+  .tag { width: 3.5in; height: 2in; border: 1px dashed #999; border-radius: 8px; padding: .5rem .75rem; display: flex; flex-direction: column; justify-content: space-between; page-break-inside: avoid; }
+  .tag .code { font-family: monospace; font-size: 2rem; font-weight: 800; letter-spacing: .2em; color: var(--blue-dark); }
+  .tag .name { font-size: 1.3rem; font-weight: 700; }
+  .tag.parent { border-color: var(--gold); border-style: solid; }
+  @media print { .no-print { display: none; } .tag { border-style: solid; } }
+</style></head>
+<body>
+<div class="no-print" style="margin-bottom:1rem;display:flex;gap:.5rem"><button class="btn" onclick="window.print()">Print tags</button><a class="btn secondary" href="{{ session.get_absolute_url }}">Back to desk</a></div>
+<div class="tags">
+{% for c in checkins %}<div class="tag"><div class="small">{{ church.short_name }} · {{ session.name }} · {{ session.date|date:"j M" }}</div>
+<div class="name">{{ c.child.first_name }} {{ c.child.last_name }}</div>
+<div>{% if c.profile.allergies %}<span class="badge bad">ALLERGY: {{ c.profile.allergies|upper }}</span>{% endif %}{% if c.profile.medical_notes %} <span class="badge warn">See medical note</span>{% endif %}</div>
+<div class="code">{{ code }}</div></div>{% endfor %}
+<div class="tag parent"><div class="small"><strong>PARENT TAG</strong> · keep this to collect your child{{ checkins|length|pluralize:",ren" }}</div>
+<div>{% for c in checkins %}{{ c.child.first_name }}{% if not forloop.last %}, {% endif %}{% endfor %}</div>
+<div class="code">{{ code }}</div></div>
+</div>
+</body></html>

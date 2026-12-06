@@ -1,0 +1,42 @@
+{% extends "portal/base.html" %}{% load church_tags %}
+{% block title %}My portal{% endblock %}
+{% block content %}
+<div class="give-hero" style="display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap">
+  <div><h1>Welcome, {{ member.first_name }}</h1><p>{{ member.member_no }} · {{ member.get_status_display }}{% if member.age_group != "Children" %} · {{ member.fellowship }}{% endif %}</p></div>
+  <a class="btn gold" href="{% url 'giving:give' %}">Give online</a>
+</div>
+<div class="grid grid-3" style="margin-bottom:1.25rem">
+  <div class="card stat"><div class="label">Given this year</div><div class="value">{{ given_this_year|money }}</div><a class="small" href="{% url 'portal:giving' %}">See my statement</a></div>
+  <div class="card stat"><div class="label">Welfare</div>
+    {% if welfare %}<div class="value" style="color:{% if welfare.in_good_standing %}var(--good){% else %}var(--bad){% endif %}">{% if welfare.in_good_standing %}In good standing{% else %}Behind{% endif %}</div>
+    <div class="small muted">{% if welfare.paid_up_to %}Paid up to {{ welfare.paid_up_to|date:"F Y" }}{% else %}No dues paid yet{% endif %}{% if welfare.arrears_months %} · {{ welfare.arrears_months }} month{{ welfare.arrears_months|pluralize }} due{% endif %}</div>
+    {% if welfare.arrears_months %}<a class="small" href="{% url 'giving:give' %}?for=welfare">Pay dues</a>{% endif %}
+    {% else %}<div class="value" style="font-size:1rem">Not enrolled</div><div class="small muted">Speak to the welfare officer to join.</div>{% endif %}
+  </div>
+  <div class="card stat"><div class="label">Open pledges</div>
+    {% with open=pledges|length %}<div class="value">{{ open }}</div>{% endwith %}
+    <div class="small muted">See below</div></div>
+</div>
+<div class="grid grid-2">
+  <div class="card"><h2>Recent giving</h2>
+    {% for e in recent_giving %}<div style="display:flex;justify-content:space-between;padding:.3rem 0;border-bottom:1px solid var(--line)"><span>{{ e.income_type }} <span class="small muted">{{ e.date|date:"j M Y" }} · {{ e.receipt_no }}</span></span><span class="num">{{ e.amount|money }}</span></div>
+    {% empty %}<p class="muted">Nothing recorded yet.</p>{% endfor %}
+  </div>
+  <div class="card"><h2>My pledges</h2>
+    {% for p in pledges %}<div style="padding:.35rem 0;border-bottom:1px solid var(--line)"><div style="display:flex;justify-content:space-between"><strong>{{ p.purpose }}</strong><span>{{ p.paid|money }} of {{ p.amount|money }}</span></div>
+      <div class="bar-track"><div class="bar" style="width:{% widthratio p.paid p.amount 100 %}%"></div></div>
+      {% if p.status == 'open' %}<a class="small" href="{% url 'giving:give' %}?for=pledge:{{ p.pk }}">Pay towards this pledge</a>{% else %}<span class="badge good">{{ p.get_status_display }}</span>{% endif %}</div>
+    {% empty %}<p class="muted">No pledges.</p>{% endfor %}
+  </div>
+  <div class="card"><h2>Coming up</h2>
+    {% for ev in events %}<div style="display:flex;justify-content:space-between;padding:.3rem 0;border-bottom:1px solid var(--line)"><span><strong>{{ ev.title }}</strong> <span class="small muted">{{ ev.start|date:"D j M, H:i" }}{% if ev.place %} · {{ ev.place }}{% endif %}</span></span>
+    {% if ev.pk in my_events %}<span class="badge good">Registered</span>{% elif ev.registration_required %}<a class="small" href="{% url 'portal:events' %}">Register</a>{% endif %}</div>
+    {% empty %}<p class="muted">No upcoming events.</p>{% endfor %}
+  </div>
+  <div class="card"><h2>Prayer requests</h2>
+    {% for p in prayers %}<div style="padding:.3rem 0;border-bottom:1px solid var(--line)">{{ p.request|truncatewords:15 }} <span class="badge {% if p.status == 'answered' %}good{% else %}grey{% endif %}">{{ p.get_status_display }}</span></div>
+    {% empty %}<p class="muted">You can send a prayer request to the pastors at any time.</p>{% endfor %}
+    <a class="btn secondary small" style="margin-top:.75rem" href="{% url 'portal:prayer' %}">Send a prayer request</a>
+  </div>
+</div>
+{% endblock %}

@@ -1,4 +1,5 @@
 """Writes an AuditLog row whenever a tracked church record is created, changed or deleted."""
+import hashlib
 from decimal import Decimal
 
 from django.db.models.signals import post_delete, post_save, pre_save
@@ -6,9 +7,17 @@ from django.dispatch import receiver
 
 from .middleware import get_current_user
 
-TRACKED_APPS = {"members", "attendance", "finance", "accounts", "core"}
+TRACKED_APPS = {
+    "members", "attendance", "finance", "accounts", "core", "welfare", "projects", "giving", "events", "pastoral",
+}
 SKIP_MODELS = {"AuditLog", "Session"}
 SKIP_FIELDS = {"updated_at", "created_at", "password", "last_login"}
+# Confidential text: the audit trail records that it changed, never what it says.
+MASKED_FIELDS = {
+    "pastoral.CareRecord": {"summary", "notes"},
+    "pastoral.PrayerRequest": {"request", "response"},
+    "giving.OnlinePayment": {"raw"},
+}
 
 
 def _tracked(sender):
@@ -25,10 +34,16 @@ def _value(v):
 
 def _snapshot(instance):
     data = {}
+    masked = MASKED_FIELDS.get(f"{instance._meta.app_label}.{instance.__class__.__name__}", set())
     for field in instance._meta.concrete_fields:
         if field.name in SKIP_FIELDS:
             continue
-        data[field.name] = _value(getattr(instance, field.attname))
+        value = getattr(instance, field.attname)
+        if field.name in masked:
+            digest = hashlib.sha256(str(value).encode()).hexdigest()[:8]
+            data[field.name] = f"(confidential, {digest})" if value else ""
+        else:
+            data[field.name] = _value(value)
     return data
 
 

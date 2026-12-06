@@ -33,6 +33,10 @@ INSTALLED_APPS = [
     "apps.welfare",
     "apps.projects",
     "apps.messaging",
+    "apps.giving",
+    "apps.portal",
+    "apps.events",
+    "apps.pastoral",
 ]
 
 MIDDLEWARE = [
@@ -45,6 +49,7 @@ MIDDLEWARE = [
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "apps.core.middleware.CurrentUserMiddleware",
+    "apps.accounts.middleware.ForcePasswordChangeMiddleware",
 ]
 
 ROOT_URLCONF = "config.urls"
@@ -144,4 +149,25 @@ EMAIL_PORT = int(os.getenv("EMAIL_PORT", "587"))
 EMAIL_HOST_USER = os.getenv("EMAIL_HOST_USER", "")
 EMAIL_HOST_PASSWORD = os.getenv("EMAIL_HOST_PASSWORD", "")
 EMAIL_USE_TLS = os.getenv("EMAIL_USE_TLS", "True").lower() in ("1", "true", "yes")
+# Online giving: "hubtel" for real payments, "fake" to try it out with a test checkout page.
+# The fake backend records money without anyone paying, so it is never the default outside DEBUG.
+PAYMENT_BACKEND = os.getenv("PAYMENT_BACKEND", "fake" if DEBUG else "hubtel")
+if PAYMENT_BACKEND == "fake" and not DEBUG:
+    from django.core.exceptions import ImproperlyConfigured
+
+    raise ImproperlyConfigured("PAYMENT_BACKEND=fake records gifts nobody paid; use it only with DJANGO_DEBUG=True.")
+HUBTEL_PAY_API_ID = os.getenv("HUBTEL_PAY_API_ID", "")
+HUBTEL_PAY_API_KEY = os.getenv("HUBTEL_PAY_API_KEY", "")
+HUBTEL_MERCHANT_ACCOUNT = os.getenv("HUBTEL_MERCHANT_ACCOUNT", "")
+HUBTEL_CHECKOUT_URL = os.getenv("HUBTEL_CHECKOUT_URL", "https://payproxyapi.hubtel.com/items/initiate")
+HUBTEL_STATUS_URL = os.getenv(
+    "HUBTEL_STATUS_URL", "https://api-txnstatus.hubtel.com/transactions/{merchant}/status"
+)
+# Record a payment on Hubtel's (unsigned) callback alone when the status API can't be reached.
+# Leave off: such payments wait for a treasurer to confirm them instead.
+PAYMENT_TRUST_CALLBACK = os.getenv("PAYMENT_TRUST_CALLBACK", "False").lower() in ("1", "true", "yes")
+ONLINE_GIVING_ACCOUNT = os.getenv("ONLINE_GIVING_ACCOUNT", "Online giving (Hubtel)")
+# Public address of the site, used in links sent to the payment provider, e.g. https://chms.shinelight.org
+SITE_URL = os.getenv("SITE_URL", "")
+
 DEFAULT_FROM_EMAIL = os.getenv("DEFAULT_FROM_EMAIL", "ShineLight Church <no-reply@localhost>")

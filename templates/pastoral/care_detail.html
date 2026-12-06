@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}{{ object }}{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>{{ object.summary }}</h1><p class="muted">{{ object.get_kind_display }} · <a href="{{ object.member.get_absolute_url }}">{{ object.member }}</a> · {{ object.date|date:"j F Y" }}
+{% if object.is_confidential %}<span class="badge bad">Confidential</span>{% endif %} <span class="badge {% if object.status == 'open' %}gold{% else %}grey{% endif %}">{{ object.get_status_display }}</span></p></div>
+<div class="actions">{% if perms.pastoral.change_carerecord %}<a class="btn secondary" href="{% url 'pastoral:care_edit' object.pk %}">Edit</a>{% endif %}
+{% if perms.pastoral.add_carerecord %}<a class="btn" href="{% url 'pastoral:care_add' %}?member={{ object.member.pk }}">Record another contact</a>{% endif %}</div></div>
+<div class="grid grid-2">
+<div class="card {% if object.is_confidential %}confidential{% endif %}"><dl class="facts">
+  <dt>Follow-up</dt><dd>{% if object.follow_up_date %}{{ object.follow_up_date|date:"j M Y" }}{% else %}—{% endif %}{% if object.assigned_to %} by {{ object.assigned_to }}{% endif %}</dd>
+  <dt>Recorded by</dt><dd>{{ object.created_by|default:"—" }}, {{ object.created_at|date:"j M Y H:i" }}</dd>
+  <dt>Phone</dt><dd>{{ object.member.phone|default:"—" }}</dd>
+</dl>
+{% if object.notes %}<h3 style="margin-top:1rem">Notes</h3><p>{{ object.notes|linebreaksbr }}</p>{% endif %}</div>
+<div class="card"><h2>Earlier care for {{ object.member.first_name }}</h2>
+{% for c in history %}<div style="padding:.3rem 0;border-bottom:1px solid var(--line)"><a href="{{ c.get_absolute_url }}">{{ c.summary }}</a> <span class="small muted">{{ c.get_kind_display }} · {{ c.date|date:"j M Y" }}</span></div>
+{% empty %}<p class="muted">No other records you can see.</p>{% endfor %}</div>
+</div>
+{% endblock %}

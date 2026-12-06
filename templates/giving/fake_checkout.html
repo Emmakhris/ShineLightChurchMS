@@ -1,0 +1,14 @@
+{% extends "portal/base.html" %}{% load church_tags %}
+{% block title %}Test checkout{% endblock %}
+{% block content %}
+<div class="card" style="max-width:480px;margin:2rem auto;text-align:center">
+  <span class="badge warn">Test mode: no real money moves</span>
+  <h1 style="margin-top:1rem">Pay {{ payment.amount|money }}</h1>
+  <p class="muted">{{ payment.description }} · {{ payment.reference }}</p>
+  <p class="small">With PAYMENT_BACKEND=hubtel this would be Hubtel's checkout page.</p>
+  <form method="post" style="display:flex;gap:.5rem;justify-content:center">{% csrf_token %}
+    <button class="btn gold" name="action" value="pay" type="submit">Simulate successful payment</button>
+    <button class="btn secondary" name="action" value="cancel" type="submit">Cancel</button>
+  </form>
+</div>
+{% endblock %}

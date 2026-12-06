@@ -1,0 +1,42 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{{ church.short_name }}{% endblock %} · {{ church.church_name }}</title>
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+</head>
+<body>
+{% with url_name=request.resolver_match.url_name %}
+<header class="portal-bar">
+  <div class="inner">
+    <a class="brand" href="{% if user.is_authenticated and user.member_id %}{% url 'portal:home' %}{% else %}{% url 'giving:give' %}{% endif %}" style="color:#fff;text-decoration:none">
+      {% if church.logo %}<img src="{{ church.logo.url }}" alt="">{% else %}<div class="mark">{{ church.short_name|first }}</div>{% endif %}
+      <div><div class="name">{{ church.short_name }}</div><div class="sub">{% if user.is_authenticated and user.member_id %}Member portal{% else %}Online giving{% endif %}</div></div>
+    </a>
+    {% if user.is_authenticated and user.member_id %}
+    <nav>
+      <a href="{% url 'portal:home' %}" class="{% if url_name == 'home' %}active{% endif %}">Home</a>
+      <a href="{% url 'portal:giving' %}" class="{% if url_name == 'giving' %}active{% endif %}">My giving</a>
+      <a href="{% url 'giving:give' %}" class="{% if url_name == 'give' %}active{% endif %}">Give online</a>
+      <a href="{% url 'portal:events' %}" class="{% if url_name == 'events' %}active{% endif %}">Events</a>
+      <a href="{% url 'portal:prayer' %}" class="{% if url_name == 'prayer' %}active{% endif %}">Prayer requests</a>
+      <a href="{% url 'portal:profile' %}" class="{% if url_name == 'profile' %}active{% endif %}">My details</a>
+    </nav>
+    <div class="who">{{ user.member.first_name }}
+      {% if not user.is_portal_only %}· <a href="{% url 'core:dashboard' %}">Staff area</a>{% endif %}
+      · <a href="{% url 'password_change' %}">Password</a>
+      · <form method="post" action="{% url 'logout' %}" style="display:inline">{% csrf_token %}<button class="linkbtn" type="submit">Sign out</button></form></div>
+    {% else %}
+    <nav></nav>
+    <div class="who"><a href="{% url 'login' %}">Members sign in</a></div>
+    {% endif %}
+  </div>
+</header>
+<main class="portal-main">
+  {% if messages %}<ul class="messages">{% for m in messages %}<li class="{{ m.tags }}">{{ m }}</li>{% endfor %}</ul>{% endif %}
+  {% block content %}{% endblock %}
+</main>
+{% endwith %}
+</body>
+</html>

@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 
 from django.contrib import messages
@@ -16,10 +16,13 @@ from apps.members.models import Member
 
 from . import services
 from .forms import (
-    CollectionHeaderForm, CollectionLineFormSet, ExpenseForm, IncomeEntryForm, PayForm, PeriodForm, ProgrammeForm,
-    RejectForm, ReverseForm,
+    BudgetForm, CollectionHeaderForm, CollectionLineFormSet, ExpenseForm, IncomeEntryForm, PayForm, PeriodForm,
+    ProgrammeForm, ReconcileStartForm, RejectForm, ReverseForm, TransferForm,
 )
-from .models import Expense, ExpenseCategory, Fund, IncomeEntry, IncomeType, Occasion, PaymentAccount, Programme
+from .models import (
+    Budget, BudgetLine, Expense, ExpenseCategory, Fund, IncomeEntry, IncomeType, Occasion, PaymentAccount, Programme,
+    Reconciliation, Transfer, financial_year,
+)
 
 
 def month_start(d=None):
@@ -326,7 +329,9 @@ def _simple(model, fields, title):
 
 
 fund_add, fund_edit = _simple(Fund, ["name", "code", "description", "is_restricted", "opening_balance", "is_active"], "fund")
-type_add, type_edit = _simple(IncomeType, ["name", "default_fund", "requires_member", "is_tithe", "is_active"], "income type")
+type_add, type_edit = _simple(
+    IncomeType, ["name", "default_fund", "requires_member", "is_tithe", "allow_online", "is_active"], "income type"
+)
 occasion_add, occasion_edit = _simple(Occasion, ["name", "year", "is_active"], "occasion")
 account_add, account_edit = _simple(
     PaymentAccount, ["name", "kind", "provider", "account_number", "opening_balance", "is_active"], "account"
@@ -392,9 +397,7 @@ class CashBookView(StaffPermissionMixin, TemplateView):
         account = accounts.filter(pk=self.request.GET.get("account")).first() or accounts.first()
         lines, balance = [], Decimal("0")
         if account:
-            before_in = IncomeEntry.objects.valid().filter(account=account, date__lt=start).aggregate(s=Sum("amount"))["s"] or 0
-            before_out = Expense.objects.filter(paid_from=account, status=Expense.Status.PAID, paid_on__lt=start).aggregate(s=Sum("amount"))["s"] or 0
-            balance = account.opening_balance + before_in - before_out
+            balance = account.balance(as_of=start - timedelta(days=1))
             opening = balance
             items = [
                 (e.date, e.receipt_no, f"{e.income_type} – {e.giver if self.request.user.has_perm('finance.view_giving') else ''}".rstrip(" –"), e.amount, None)
@@ -402,6 +405,12 @@ class CashBookView(StaffPermissionMixin, TemplateView):
             ] + [
                 (x.paid_on, x.voucher_no, f"{x.category} – {x.payee}", None, x.amount)
                 for x in Expense.objects.filter(paid_from=account, status=Expense.Status.PAID, paid_on__range=(start, end)).select_related("category")
+            ] + [
+                (t.date, t.transfer_no, f"Transfer from {t.from_account}", t.amount, None)
+                for t in Transfer.objects.valid().filter(to_account=account, date__range=(start, end)).select_related("from_account")
+            ] + [
+                (t.date, t.transfer_no, f"Transfer to {t.to_account}", None, t.amount)
+                for t in Transfer.objects.valid().filter(from_account=account, date__range=(start, end)).select_related("to_account")
             ]
             items.sort(key=lambda r: (r[0], r[1]))
             for d, ref, desc, inflow, outflow in items:
@@ -507,3 +516,201 @@ class ProgrammeDetailView(StaffPermissionMixin, DetailView):
         ctx["open_expenses"] = p.expenses.exclude(status__in=[Expense.Status.PAID, Expense.Status.REJECTED, Expense.Status.CANCELLED])
         ctx["budget_net"] = p.budget_income - p.budget_expense
         return ctx
+
+
+# ---------- Transfers ----------
+class TransferListView(StaffPermissionMixin, ListView):
+    permission_required = "finance.view_transfer"
+    template_name = "finance/transfer_list.html"
+    paginate_by = 30
+
+    def get_queryset(self):
+        return Transfer.objects.select_related("from_account", "to_account")
+
+
+class TransferCreateView(StaffPermissionMixin, CreateView):
+    permission_required = "finance.add_transfer"
+    form_class = TransferForm
+    template_name = "form.html"
+    extra_context = {"title": "Move money between accounts"}
+
+    def form_valid(self, form):
+        try:
+            services.create_transfer(user=self.request.user, **form.cleaned_data)
+        except ValidationError as e:
+            form.add_error(None, e)
+            return self.form_invalid(form)
+        messages.success(self.request, "Transfer recorded.")
+        return redirect("finance:transfer_list")
+
+
+class TransferReverseView(StaffPermissionMixin, View):
+    permission_required = "finance.change_transfer"
+
+    def post(self, request, pk):
+        transfer = get_object_or_404(Transfer, pk=pk)
+        try:
+            services.reverse_transfer(transfer, request.user, request.POST.get("reason", ""))
+            messages.success(request, f"Transfer {transfer.transfer_no} reversed.")
+        except (ValidationError, PermissionDenied) as e:
+            messages.error(request, " ".join(getattr(e, "messages", [str(e)])))
+        return redirect("finance:transfer_list")
+
+
+# ---------- Reconciliation ----------
+class ReconciliationListView(StaffPermissionMixin, ListView):
+    permission_required = "finance.view_reconciliation"
+    template_name = "finance/reconciliation_list.html"
+    paginate_by = 30
+
+    def get_queryset(self):
+        return Reconciliation.objects.select_related("account", "created_by")
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        ctx["form"] = ReconcileStartForm(initial={"statement_date": date.today()})
+        return ctx
+
+
+class ReconcileView(StaffPermissionMixin, View):
+    """Tick the items that appear on the statement; the page shows the difference as you go."""
+
+    permission_required = "finance.add_reconciliation"
+    template_name = "finance/reconcile.html"
+
+    def render(self, request, form, extra=None):
+        ctx = {"form": form}
+        if form.is_valid():
+            account = form.cleaned_data["account"]
+            ctx.update(
+                account=account,
+                items=services.uncleared_items(account, form.cleaned_data["statement_date"]),
+                cleared_before=account.cleared_balance(),
+                book_balance=account.balance(as_of=form.cleaned_data["statement_date"]),
+            )
+        ctx.update(extra or {})
+        return render(request, self.template_name, ctx)
+
+    def get(self, request):
+        return self.render(request, ReconcileStartForm(request.GET or None))
+
+    def post(self, request):
+        form = ReconcileStartForm(request.POST)
+        if not form.is_valid():
+            return self.render(request, form)
+        keys = request.POST.getlist("item")
+        try:
+            rec = services.reconcile(user=request.user, keys=keys, notes=request.POST.get("notes", ""), **form.cleaned_data)
+        except (ValidationError, PermissionDenied) as e:
+            messages.error(request, " ".join(getattr(e, "messages", [str(e)])))
+            return self.render(request, form, {"ticked": set(keys), "notes": request.POST.get("notes", "")})
+        messages.success(request, f"{rec.account} reconciled to {rec.statement_date:%d %b %Y}: {rec.items_cleared} items matched.")
+        return redirect("finance:reconciliation_list")
+
+
+# ---------- Budgets ----------
+class BudgetListView(StaffPermissionMixin, ListView):
+    permission_required = "finance.view_budget"
+    template_name = "finance/budget_list.html"
+    model = Budget
+
+
+class BudgetCreateView(StaffPermissionMixin, CreateView):
+    """Creates a budget with a line for every active income type and expense category.
+
+    Amounts start from last year's actual figures, so the treasurer only adjusts them.
+    """
+
+    permission_required = "finance.add_budget"
+    form_class = BudgetForm
+    template_name = "form.html"
+    extra_context = {"title": "New yearly budget"}
+
+    def get_initial(self):
+        return {"year": date.today().year + (1 if date.today().month >= 10 else 0)}
+
+    @transaction.atomic
+    def form_valid(self, form):
+        budget = form.save()
+        prev_start, prev_end = financial_year(budget.year - 1)
+        income = dict(
+            IncomeEntry.objects.valid().filter(date__range=(prev_start, prev_end))
+            .values_list("income_type").annotate(s=Sum("amount"))
+        )
+        spent = dict(
+            Expense.objects.filter(status=Expense.Status.PAID, paid_on__range=(prev_start, prev_end))
+            .values_list("category").annotate(s=Sum("amount"))
+        )
+        BudgetLine.objects.bulk_create(
+            [BudgetLine(budget=budget, kind="income", income_type=t, amount=income.get(t.pk) or 0)
+             for t in IncomeType.objects.filter(is_active=True)]
+            + [BudgetLine(budget=budget, kind="expense", category=c, amount=spent.get(c.pk) or 0)
+               for c in ExpenseCategory.objects.filter(is_active=True)]
+        )
+        messages.success(self.request, "Budget created from last year's figures. Adjust the amounts and save.")
+        return redirect("finance:budget_edit", budget.pk)
+
+
+class BudgetEditView(StaffPermissionMixin, View):
+    permission_required = "finance.change_budget"
+    template_name = "finance/budget_edit.html"
+
+    def get_budget(self, pk):
+        budget = get_object_or_404(Budget, pk=pk)
+        if budget.status == Budget.Status.APPROVED:
+            raise PermissionDenied("An approved budget cannot be changed.")
+        return budget
+
+    def get(self, request, pk):
+        budget = self.get_budget(pk)
+        return render(request, self.template_name, {"budget": budget, "lines": budget.lines.select_related("income_type", "category")})
+
+    @transaction.atomic
+    def post(self, request, pk):
+        budget = self.get_budget(pk)
+        errors = []
+        for line in budget.lines.all():
+            raw = request.POST.get(f"line-{line.pk}", "").replace(",", "").strip() or "0"
+            try:
+                amount = Decimal(raw)
+                if amount < 0:
+                    raise ValueError
+            except Exception:
+                errors.append(str(line))
+                continue
+            if amount != line.amount:
+                line.amount = amount
+                line.save(update_fields=["amount", "updated_at"])
+        if errors:
+            messages.error(request, "Check the amounts for: " + ", ".join(errors))
+            return redirect("finance:budget_edit", pk)
+        budget.notes = request.POST.get("notes", budget.notes)
+        budget.save(update_fields=["notes", "updated_at"])
+        messages.success(request, "Budget saved.")
+        return redirect(budget)
+
+
+class BudgetDetailView(StaffPermissionMixin, DetailView):
+    permission_required = "finance.view_budget"
+    template_name = "finance/budget_detail.html"
+    model = Budget
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        ctx.update(services.budget_vs_actual(self.object))
+        start, end = self.object.period
+        ctx.update(start=start, end=end)
+        return ctx
+
+
+class BudgetApproveView(StaffPermissionMixin, View):
+    permission_required = "finance.approve_budget"
+
+    def post(self, request, pk):
+        budget = get_object_or_404(Budget, pk=pk)
+        try:
+            services.approve_budget(budget, request.user)
+            messages.success(request, f"{budget} approved.")
+        except (ValidationError, PermissionDenied) as e:
+            messages.error(request, " ".join(getattr(e, "messages", [str(e)])))
+        return redirect(budget)

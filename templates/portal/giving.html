@@ -1,0 +1,16 @@
+{% extends "portal/base.html" %}{% load church_tags %}
+{% block title %}My giving {{ year }}{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>My giving {{ year }}</h1><p class="muted">{{ member.full_name }} · {{ member.member_no }}</p></div>
+<div class="actions no-print"><form method="get"><select name="year" onchange="this.form.submit()">{% for y in years %}<option {% if y == year %}selected{% endif %}>{{ y }}</option>{% endfor %}</select></form>
+<button class="btn secondary" onclick="window.print()">Print / save as PDF</button></div></div>
+<div class="grid grid-2" style="margin-bottom:1.25rem">
+  <div class="card stat"><div class="label">Total for {{ year }}</div><div class="value">{{ total|money }}</div></div>
+  <div class="card"><h2>By type</h2>{% for r in by_type %}<div style="display:flex;justify-content:space-between"><span>{{ r.income_type__name }}</span><span class="num">{{ r.total|money }}</span></div>{% empty %}<p class="muted">Nothing for {{ year }}.</p>{% endfor %}</div>
+</div>
+<div class="table-wrap"><table><thead><tr><th>Date</th><th>Receipt</th><th>Type</th><th>Method</th><th class="num">Amount</th></tr></thead><tbody>
+{% for e in entries %}<tr><td>{{ e.date|date:"j M Y" }}</td><td>{{ e.receipt_no }}</td><td>{{ e.income_type }}{% if e.occasion %} · {{ e.occasion }}{% endif %}</td><td>{{ e.get_payment_method_display }}</td><td class="num">{{ e.amount|money }}</td></tr>
+{% empty %}<tr><td colspan="5" class="muted">No giving recorded for {{ year }}.</td></tr>{% endfor %}</tbody>
+<tfoot><tr><td colspan="4">Total</td><td class="num">{{ total|money }}</td></tr></tfoot></table></div>
+<p class="small muted" style="margin-top:1rem">Statement produced {{ today|date:"j F Y" }} by {{ church.church_name }}. If anything is missing, contact the church office with your receipt.</p>
+{% endblock %}

@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}{{ object }}{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>{{ object }}{% if object.status == 'cancelled' %} <span class="badge bad">Cancelled</span>{% endif %}</h1>
+<p class="muted">{{ object.get_category_display }} · {{ object.start|date:"l j F Y, H:i" }} to {% if object.start|date:"Ymd" == object.end|date:"Ymd" %}{{ object.end|time:"H:i" }}{% else %}{{ object.end|date:"l j F, H:i" }}{% endif %}{% if object.place %} · {{ object.place }}{% endif %}</p></div>
+<div class="actions">
+  {% if perms.events.change_event %}<a class="btn secondary" href="{% url 'events:event_edit' object.pk %}">Edit</a>
+  <form method="post" action="{% url 'events:event_cancel' object.pk %}">{% csrf_token %}<button class="btn {% if object.status == 'cancelled' %}secondary{% else %}danger{% endif %}" type="submit">{% if object.status == 'cancelled' %}Restore event{% else %}Cancel event{% endif %}</button></form>{% endif %}
+  <a class="btn secondary" href="{% url 'events:calendar' %}?month={{ object.start|date:'Y-m' }}">Calendar</a>
+</div></div>
+<div class="grid grid-2">
+<div class="card"><dl class="facts">
+  {% if object.group %}<dt>Organised by</dt><dd>{{ object.group }}</dd>{% endif %}
+  {% if object.programme %}<dt>Programme</dt><dd><a href="{{ object.programme.get_absolute_url }}">{{ object.programme }}</a></dd>{% endif %}
+  <dt>Members see it</dt><dd>{% if object.is_public %}Yes, in the member portal{% else %}No, staff only{% endif %}</dd>
+  {% if series_count %}<dt>Repeats</dt><dd>One of {{ series_count }} weekly events</dd>{% endif %}
+  <dt>Added by</dt><dd>{{ object.created_by|default:"—" }}</dd>
+</dl>
+{% if object.description %}<p style="margin-top:1rem">{{ object.description|linebreaksbr }}</p>{% endif %}</div>
+<div class="card"><h2>Registrations {% if object.registration_required %}<span class="badge">{{ registrations|length }}{% if object.capacity %} of {{ object.capacity }}{% endif %}</span>{% endif %}</h2>
+{% if not object.registration_required and not registrations %}<p class="muted small">Registration is not required for this event.</p>{% endif %}
+{% for r in registrations %}<div style="display:flex;justify-content:space-between;align-items:center;padding:.3rem 0;border-bottom:1px solid var(--line)">
+<span>{% if r.member %}<a href="{{ r.member.get_absolute_url }}">{{ r.member }}</a>{% else %}{{ r.name }} <span class="small muted">(guest)</span>{% endif %}{% if r.guests %} <span class="small muted">+{{ r.guests }}</span>{% endif %} <span class="small muted">{{ r.phone }}</span></span>
+{% if perms.events.delete_eventregistration %}<form method="post" action="{% url 'events:registration_remove' r.pk %}">{% csrf_token %}<button class="linkbtn small" type="submit">Remove</button></form>{% endif %}</div>{% endfor %}
+{% if perms.events.add_eventregistration and object.status == 'scheduled' %}
+<form method="post" action="{% url 'events:registration_add' object.pk %}" style="margin-top:1rem" class="stack">{% csrf_token %}
+<div class="form-grid">{% for field in reg_form %}{% include "_field.html" %}{% endfor %}</div>
+<button class="btn secondary small" type="submit">Register</button></form>{% endif %}
+</div></div>
+{% endblock %}

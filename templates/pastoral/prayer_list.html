@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Prayer requests{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Prayer requests</h1><p class="muted">From members in the portal and from the church office. Requests marked “pastors only” are hidden from the prayer team.</p></div>
+<div class="actions">{% if perms.pastoral.add_prayerrequest %}<a class="btn" href="{% url 'pastoral:prayer_add' %}">Add request</a>{% endif %}</div></div>
+<form class="filters" method="get"><select name="status" onchange="this.form.submit()"><option value="open" {% if status == 'open' %}selected{% endif %}>Open (new and praying)</option><option value="" {% if not status %}selected{% endif %}>All</option>{% for v, l in statuses %}<option value="{{ v }}" {% if status == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></form>
+<div class="grid grid-2">
+{% for p in object_list %}<a class="card" href="{{ p.get_absolute_url }}" style="color:inherit;text-decoration:none">
+<div style="display:flex;justify-content:space-between;gap:.5rem"><strong>{{ p.person }}</strong><span class="small muted">{{ p.created_at|date:"j M Y" }}</span></div>
+<p style="margin:.5rem 0">{{ p.request|truncatewords:40 }}</p>
+<span class="badge {% if p.status == 'new' %}gold{% elif p.status == 'answered' %}good{% else %}grey{% endif %}">{{ p.get_status_display }}</span>
+{% if p.is_private %}<span class="badge bad">Pastors only</span>{% endif %}{% if p.wants_contact %}<span class="badge warn">Wants a call</span>{% endif %}{% if p.from_portal %}<span class="badge">Portal</span>{% endif %}
+</a>{% empty %}<p class="muted">No prayer requests.</p>{% endfor %}
+</div>
+{% include "_pagination.html" %}
+{% endblock %}

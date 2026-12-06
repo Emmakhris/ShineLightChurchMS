@@ -1,0 +1,27 @@
+{% extends "base.html" %}{% load church_tags %}
+{% block title %}Payment {{ object.reference }}{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Online payment {{ object.reference }}</h1>
+<p class="muted"><span class="badge {% if object.status == 'paid' %}good{% elif object.status == 'review' %}warn{% else %}grey{% endif %}">{{ object.get_status_display }}</span> {{ object.status_note }}</p></div>
+<div class="actions"><a class="btn secondary" href="{% url 'giving:payment_list' %}">All online payments</a></div></div>
+<div class="grid grid-2">
+<div class="card"><dl class="facts">
+  <dt>Amount</dt><dd><strong>{{ object.amount|money }}</strong>{% if object.amount_reported is not None and object.amount_reported != object.amount %} <span class="badge warn">provider reported {{ object.amount_reported|money }}</span>{% endif %}</dd>
+  <dt>For</dt><dd>{{ object.description }}</dd>
+  <dt>Given by</dt><dd>{% if object.member %}<a href="{{ object.member.get_absolute_url }}">{{ object.payer_name }}</a> ({{ object.member.member_no }}){% else %}{{ object.payer_name }}{% endif %}</dd>
+  <dt>Contact</dt><dd>{{ object.payer_phone|default:"—" }} {{ object.payer_email }}</dd>
+  {% if object.note %}<dt>Note</dt><dd>{{ object.note }}</dd>{% endif %}
+  <dt>Provider</dt><dd>{{ object.provider|title }}{% if object.channel %} · {{ object.channel }}{% endif %}{% if object.provider_txn %} · {{ object.provider_txn }}{% endif %}</dd>
+  <dt>Started</dt><dd>{{ object.created_at|date:"j M Y H:i" }}</dd>
+  {% if object.paid_at %}<dt>Paid</dt><dd>{{ object.paid_at|date:"j M Y H:i" }}</dd>{% endif %}
+  {% if object.income_entry %}<dt>Receipt</dt><dd><a href="{{ object.income_entry.get_absolute_url }}">{{ object.income_entry.receipt_no }}</a></dd>{% endif %}
+</dl></div>
+{% if object.is_open and perms.giving.confirm_onlinepayment %}
+<div class="card"><h2>Check this payment</h2>
+  <form method="post" style="margin-bottom:1rem">{% csrf_token %}<button class="btn secondary" name="action" value="check" type="submit">Ask the provider again</button></form>
+  <p class="small muted">If the provider's dashboard shows this payment as successful, enter its transaction ID to record the receipt.</p>
+  <form method="post" style="display:flex;gap:.5rem;margin-bottom:1rem">{% csrf_token %}<input name="provider_txn" placeholder="Transaction ID" required><button class="btn gold" name="action" value="confirm" type="submit">Confirm as paid</button></form>
+  <form method="post" style="display:flex;gap:.5rem">{% csrf_token %}<input name="reason" placeholder="Reason" required><button class="btn danger" name="action" value="fail" type="submit">Mark as not paid</button></form>
+</div>{% endif %}
+</div>
+{% endblock %}

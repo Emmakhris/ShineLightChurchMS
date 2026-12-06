@@ -1,0 +1,13 @@
+{% extends "base.html" %}{% load church_tags %}
+{% block title %}Transfers{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Transfers between accounts</h1><p class="muted">Banking the Sunday cash, moving MoMo to the bank, and other money moved between the church's own accounts. Transfers change account balances, not fund balances.</p></div>
+<div class="actions">{% if perms.finance.add_transfer %}<a class="btn" href="{% url 'finance:transfer_add' %}">New transfer</a>{% endif %}</div></div>
+<div class="table-wrap"><table><thead><tr><th>No.</th><th>Date</th><th>From</th><th>To</th><th>Reference</th><th class="num">Amount</th><th></th></tr></thead><tbody>
+{% for t in object_list %}<tr{% if t.is_reversed %} style="opacity:.55"{% endif %}><td>{{ t.transfer_no }}</td><td>{{ t.date|date:"j M Y" }}</td><td>{{ t.from_account }}</td><td>{{ t.to_account }}</td>
+<td>{{ t.reference }}{% if t.description %}<div class="small muted">{{ t.description }}</div>{% endif %}</td><td class="num">{{ t.amount|money }}</td>
+<td>{% if t.is_reversed %}<span class="badge bad" title="{{ t.reversal_reason }}">Reversed</span>{% elif perms.finance.change_transfer and not t.from_cleared_on and not t.to_cleared_on %}
+<form method="post" action="{% url 'finance:transfer_reverse' t.pk %}" style="display:flex;gap:.35rem">{% csrf_token %}<input name="reason" placeholder="Reason" required style="width:9rem"><button class="btn secondary small" type="submit">Reverse</button></form>{% elif t.to_cleared_on or t.from_cleared_on %}<span class="badge good">Matched</span>{% endif %}</td></tr>
+{% empty %}<tr><td colspan="7" class="muted">No transfers yet.</td></tr>{% endfor %}</tbody></table></div>
+{% include "_pagination.html" %}
+{% endblock %}

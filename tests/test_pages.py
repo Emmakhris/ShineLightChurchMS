@@ -14,8 +14,10 @@ class PageSmokeTests(TestCase):
     def setUp(self):
         f.seed()
         self.admin = f.user("root", superuser=True)
-        self.client.force_login(self.admin)
         m = f.member()
+        self.admin.member = m
+        self.admin.save()
+        self.client.force_login(self.admin)
         self.m = m
         h = Household.objects.create(name="Mensah Family")
         g = Group.objects.first()
@@ -24,7 +26,22 @@ class PageSmokeTests(TestCase):
         la = LeadershipAssignment.objects.create(member=m, position=Position.objects.get(name="Elder"))
         inc = IncomeEntry.objects.create(income_type=f.tithe(), fund=f.general(), amount=D("10"), account=f.cash(), member=m)
         exp = Expense.objects.create(category=f.category(), fund=f.general(), payee="X", description="Y", amount=D("5"))
+        from datetime import timedelta
+
+        from django.utils import timezone
+
+        from apps.events.models import Event
+        from apps.finance.models import Budget
+        from apps.pastoral.models import CareRecord, PrayerRequest
+
+        ev = Event.objects.create(title="Harvest", start=timezone.now(), end=timezone.now() + timedelta(hours=3))
+        budget = Budget.objects.create(year=2026)
+        care = CareRecord.objects.create(member=m, kind="home", summary="Visit")
+        prayer = PrayerRequest.objects.create(member=m, request="Healing")
         self.urls = [
+            ("events:event_detail", [ev.pk]), ("events:event_edit", [ev.pk]), ("finance:budget_detail", [budget.pk]),
+            ("finance:budget_edit", [budget.pk]), ("pastoral:care_detail", [care.pk]), ("pastoral:care_edit", [care.pk]),
+            ("pastoral:prayer_detail", [prayer.pk]),
             ("core:dashboard", []), ("core:audit_log", []), ("core:settings", []),
             ("accounts:user_list", []), ("accounts:user_add", []), ("accounts:user_edit", [self.admin.pk]),
             ("members:member_list", []), ("members:member_add", []), ("members:member_detail", [m.pk]),
@@ -42,6 +59,12 @@ class PageSmokeTests(TestCase):
             ("finance:fund_balances", []), ("finance:cash_book", []), ("finance:tithe_report", []),
             ("finance:giving_statement", [m.pk]), ("finance:income_export", []), ("members:member_export", []),
             ("password_change", []),
+            ("finance:transfer_list", []), ("finance:transfer_add", []), ("finance:reconciliation_list", []),
+            ("finance:reconcile", []), ("finance:budget_list", []), ("finance:budget_add", []),
+            ("giving:give", []), ("giving:payment_list", []),
+            ("events:calendar", []), ("events:event_add", []), ("events:facility_list", []), ("events:facility_add", []),
+            ("pastoral:care_list", []), ("pastoral:care_add", []), ("pastoral:prayer_list", []), ("pastoral:prayer_add", []),
+            ("portal:home", []), ("portal:giving", []), ("portal:profile", []), ("portal:events", []), ("portal:prayer", []),
         ]
 
     def test_all_pages_open(self):

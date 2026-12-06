@@ -7,7 +7,9 @@ from apps.attendance.models import Meeting
 from apps.members.forms import DateInput
 from apps.members.models import Member
 
-from .models import Expense, Fund, IncomeEntry, IncomeType, Occasion, PaymentAccount, PaymentMethod, Programme
+from .models import (
+    Budget, Expense, Fund, IncomeEntry, IncomeType, Occasion, PaymentAccount, PaymentMethod, Programme, Transfer,
+)
 
 
 class IncomeEntryForm(forms.ModelForm):
@@ -128,3 +130,39 @@ class ProgrammeForm(forms.ModelForm):
         model = Programme
         fields = ["name", "start_date", "end_date", "budget_income", "budget_expense", "status", "description"]
         widgets = {"start_date": DateInput(), "end_date": DateInput(), "description": forms.Textarea(attrs={"rows": 3})}
+
+
+class TransferForm(forms.ModelForm):
+    class Meta:
+        model = Transfer
+        fields = ["date", "from_account", "to_account", "amount", "reference", "description"]
+        widgets = {"date": DateInput()}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        active = PaymentAccount.objects.filter(is_active=True)
+        self.fields["from_account"].queryset = active
+        self.fields["to_account"].queryset = active
+
+    def clean(self):
+        data = super().clean()
+        if data.get("from_account") and data.get("from_account") == data.get("to_account"):
+            raise forms.ValidationError("Choose two different accounts.")
+        return data
+
+
+class ReconcileStartForm(forms.Form):
+    account = forms.ModelChoiceField(
+        queryset=PaymentAccount.objects.filter(is_active=True).exclude(kind=PaymentAccount.Kind.CASH),
+        help_text="Bank account or MoMo wallet.",
+    )
+    statement_date = forms.DateField(widget=DateInput(), help_text="Date of the statement's closing balance.")
+    statement_balance = forms.DecimalField(max_digits=14, decimal_places=2, help_text="Closing balance on the statement.")
+
+
+class BudgetForm(forms.ModelForm):
+    class Meta:
+        model = Budget
+        fields = ["year", "notes"]
+        widgets = {"notes": forms.Textarea(attrs={"rows": 2})}
+        help_texts = {"year": "The year the financial year starts in (set the start month in Church settings)."}

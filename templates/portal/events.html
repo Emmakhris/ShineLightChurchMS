@@ -1,0 +1,14 @@
+{% extends "portal/base.html" %}
+{% block title %}Events{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Upcoming events</h1><p class="muted">Services, programmes and activities. Register for those that need it.</p></div></div>
+{% for ev in events %}<div class="card" style="display:flex;justify-content:space-between;gap:1rem;align-items:center;flex-wrap:wrap">
+<div><h3 style="margin:0">{{ ev.title }}</h3><div class="small muted">{{ ev.get_category_display }} · {{ ev.start|date:"l j F, H:i" }}{% if ev.place %} · {{ ev.place }}{% endif %}</div>
+{% if ev.description %}<p class="small" style="margin:.4rem 0 0">{{ ev.description|truncatewords:40 }}</p>{% endif %}</div>
+<div>{% if ev.registration_required %}
+  {% if ev.pk in mine %}<form method="post" style="display:flex;gap:.5rem;align-items:center">{% csrf_token %}<input type="hidden" name="event" value="{{ ev.pk }}"><span class="badge good">You're registered</span><button class="linkbtn small" name="action" value="cancel" type="submit">Cancel</button></form>
+  {% elif ev.is_full %}<span class="badge grey">Full</span>
+  {% else %}<form method="post" style="display:flex;gap:.5rem;align-items:center">{% csrf_token %}<input type="hidden" name="event" value="{{ ev.pk }}"><label class="small">Guests <input type="number" name="guests" value="0" min="0" max="10" style="width:4rem"></label><button class="btn small" type="submit">Register</button></form>{% endif %}
+{% endif %}</div></div>
+{% empty %}<p class="muted">No upcoming events.</p>{% endfor %}
+{% endblock %}

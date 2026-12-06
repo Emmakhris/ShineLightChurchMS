@@ -1,0 +1,23 @@
+{% extends "base.html" %}{% load church_tags %}
+{% block title %}{{ object }}{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>{{ object }}</h1><p class="muted">{{ start|date:"j M Y" }} to {{ end|date:"j M Y" }} ·
+<span class="badge {% if object.status == 'approved' %}good{% else %}gold{% endif %}">{{ object.get_status_display }}</span>
+{% if object.approved_by %} by {{ object.approved_by }} on {{ object.approved_at|date:"j M Y" }}{% endif %}</p></div>
+<div class="actions no-print">
+  {% if object.status == 'draft' and perms.finance.change_budget %}<a class="btn secondary" href="{% url 'finance:budget_edit' object.pk %}">Edit amounts</a>{% endif %}
+  {% if object.status == 'draft' and perms.finance.approve_budget %}<form method="post" action="{% url 'finance:budget_approve' object.pk %}">{% csrf_token %}<button class="btn gold" type="submit">Approve budget</button></form>{% endif %}
+  <button class="btn secondary" onclick="window.print()">Print / PDF</button>
+</div></div>
+{% if object.notes %}<p>{{ object.notes|linebreaksbr }}</p>{% endif %}
+<div class="grid grid-3" style="margin-bottom:1.25rem">
+  <div class="card stat"><div class="label">Income so far / planned</div><div class="value">{{ income_actual|money }}</div><div class="small muted">of {{ income_budget|money }}</div></div>
+  <div class="card stat"><div class="label">Spending so far / planned</div><div class="value">{{ expense_actual|money }}</div><div class="small muted">of {{ expense_budget|money }}</div></div>
+  <div class="card stat"><div class="label">Surplus so far</div><div class="value" style="color:{% if income_actual >= expense_actual %}var(--good){% else %}var(--bad){% endif %}">{{ income_actual|subtract:expense_actual|money }}</div><div class="small muted">planned {{ income_budget|subtract:expense_budget|money }}</div></div>
+</div>
+<h2>Income</h2>
+{% include "finance/_budget_table.html" with rows=income total_budget=income_budget total_actual=income_actual %}
+<h2 style="margin-top:1.25rem">Expenditure</h2>
+{% include "finance/_budget_table.html" with rows=expense total_budget=expense_budget total_actual=expense_actual %}
+<p class="small muted">Variance is shown as good (green) when income is above plan or spending is below plan.</p>
+{% endblock %}

@@ -1,0 +1,33 @@
+{% extends "portal/base.html" %}
+{% block title %}Give online{% endblock %}
+{% block content %}
+<div class="give-hero"><h1>Give online</h1><p>Pay your tithe, offering, welfare dues or pledge by mobile money (MTN, Telecel, AirtelTigo) or card. You will finish the payment on our payment provider's secure page.</p></div>
+<div class="grid grid-2">
+<div class="card">
+  <form method="post" class="stack">{% csrf_token %}
+    {{ form.non_field_errors }}
+    <div class="form-grid">
+      {% for field in form %}<div {% if field.name == "months" %}id="months-field"{% endif %}{% if field.name == "amount" %} id="amount-field"{% endif %}>{% include "_field.html" %}</div>{% endfor %}
+    </div>
+    <div class="actions"><button class="btn gold" type="submit">Continue to payment</button></div>
+  </form>
+</div>
+<div class="card"><h2>How it works</h2>
+  <ol class="small" style="padding-left:1.1rem;margin:0">
+    <li>Choose what you are giving for and the amount.</li>
+    <li>On the next page, choose mobile money or card and approve the payment on your phone.</li>
+    <li>You come back here and get a receipt number. {% if church.send_giving_receipts %}Members also get an SMS receipt.{% endif %}</li>
+  </ol>
+  {% if not user.is_authenticated %}<p class="small muted" style="margin-top:1rem">Members: <a href="{% url 'login' %}?next={% url 'giving:give' %}">sign in</a> first so your tithe, welfare dues and pledges are recorded against your name.</p>{% endif %}
+  <p class="small muted" style="margin-top:1rem">We never see or store your card or mobile money PIN.</p>
+</div>
+</div>
+<script>
+(function(){
+  const purpose = document.getElementById('id_purpose');
+  const months = document.getElementById('months-field'), amount = document.getElementById('amount-field');
+  function update(){ const w = purpose.value === 'welfare'; months.style.display = w ? '' : 'none'; amount.style.display = w ? 'none' : ''; }
+  purpose.addEventListener('change', update); update();
+})();
+</script>
+{% endblock %}

@@ -30,6 +30,12 @@
         {% if perms.attendance.view_visitor %}<a href="{% url 'attendance:visitor_list' %}" class="{% if '/visitors' in path %}active{% endif %}">Visitors and follow-up</a>{% endif %}
         {% if perms.attendance.view_meeting and not perms.accounts.scope_to_own_groups or user.is_superuser %}<a href="{% url 'attendance:report' %}" class="{% if '/attendance/report' in path %}active{% endif %}">Attendance report</a>{% endif %}
       {% endif %}
+      {% if perms.events.view_event or perms.pastoral.view_carerecord or perms.pastoral.view_prayerrequest %}
+        <div class="section">Church life</div>
+        {% if perms.events.view_event %}<a href="{% url 'events:calendar' %}" class="{% if path|slice:':10' == '/calendar/' %}active{% endif %}">Calendar and events</a>{% endif %}
+        {% if perms.pastoral.view_carerecord %}<a href="{% url 'pastoral:care_list' %}" class="{% if path|slice:':6' == '/care/' and '/prayer' not in path %}active{% endif %}">Pastoral care</a>{% endif %}
+        {% if perms.pastoral.view_prayerrequest %}<a href="{% url 'pastoral:prayer_list' %}" class="{% if '/care/prayer' in path %}active{% endif %}">Prayer requests</a>{% endif %}
+      {% endif %}
       {% if perms.welfare.view_welfaremember or perms.projects.view_project %}
         <div class="section">Welfare and projects</div>
         {% if perms.welfare.view_welfaremember %}<a href="{% url 'welfare:member_list' %}" class="{% if path == '/welfare/' or '/welfare/members' in path or '/welfare/enrol' in path %}active{% endif %}">Welfare</a>{% endif %}
@@ -41,7 +47,11 @@
         <div class="section">Finance</div>
         {% if perms.finance.view_incomeentry %}<a href="{% url 'finance:income_list' %}" class="{% if '/finance/income' in path %}active{% endif %}">Income</a>{% endif %}
         {% if perms.finance.view_expense %}<a href="{% url 'finance:expense_list' %}" class="{% if '/finance/expenses' in path %}active{% endif %}">Expenses</a>{% endif %}
+        {% if perms.giving.view_onlinepayment %}<a href="{% url 'giving:payment_list' %}" class="{% if '/give/payments' in path %}active{% endif %}">Online giving</a>{% endif %}
         {% if perms.finance.view_programme %}<a href="{% url 'finance:programme_list' %}" class="{% if '/finance/programmes' in path %}active{% endif %}">Programmes</a>{% endif %}
+        {% if perms.finance.view_budget %}<a href="{% url 'finance:budget_list' %}" class="{% if '/finance/budgets' in path %}active{% endif %}">Budgets</a>{% endif %}
+        {% if perms.finance.view_transfer %}<a href="{% url 'finance:transfer_list' %}" class="{% if '/finance/transfers' in path %}active{% endif %}">Transfers</a>{% endif %}
+        {% if perms.finance.view_reconciliation %}<a href="{% url 'finance:reconciliation_list' %}" class="{% if '/finance/reconcil' in path %}active{% endif %}">Bank reconciliation</a>{% endif %}
         {% if perms.finance.view_incomeentry %}<a href="{% url 'finance:reports' %}" class="{% if '/finance/reports' in path %}active{% endif %}">Reports</a>{% endif %}
         {% if perms.finance.view_fund %}<a href="{% url 'finance:setup' %}" class="{% if '/finance/setup' in path %}active{% endif %}">Funds and accounts</a>{% endif %}
       {% endif %}
@@ -63,6 +73,7 @@
       <div class="muted small">{{ church.church_name }}</div>
       <div class="userbox">
         Signed in as <strong>{{ user }}</strong>
+        {% if user.member_id %}· <a href="{% url 'portal:home' %}">My portal</a>{% endif %}
         {% if user.role_names %}<span class="badge gold">{{ user.role_names|join:", " }}</span>{% endif %}
         · <a href="{% url 'password_change' %}">Change password</a> ·
         <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="linkbtn" type="submit">Sign out</button></form>

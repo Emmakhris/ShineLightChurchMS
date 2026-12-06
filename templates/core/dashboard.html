@@ -1,11 +1,5 @@
 {% extends "base.html" %}{% load church_tags %}
-{% block title %}Dashboard{% if projects %}
-<div class="card"><h2>Projects</h2>
-  {% for p in projects %}<div style="margin-bottom:.75rem"><div style="display:flex;justify-content:space-between"><a href="{{ p.get_absolute_url }}"><strong>{{ p }}</strong></a><span class="small">{{ p.raised|money }} of {{ p.target_amount|money }} ({{ p.percent }}%)</span></div>
-  <div class="bar-track" style="height:10px;margin-top:.25rem"><div class="bar" style="height:10px;width:{{ p.percent }}%;background:var(--gold)"></div></div></div>{% endfor %}
-</div>
-{% endif %}
-{% endblock %}
+{% block title %}Dashboard{% endblock %}
 {% block content %}
 <div class="page-head">
   <div><h1>Welcome, {{ user.first_name|default:user.username }}</h1><p class="muted">{{ today|date:"l, j F Y" }}</p></div>

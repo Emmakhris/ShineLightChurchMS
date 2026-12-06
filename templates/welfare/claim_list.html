@@ -1,0 +1,13 @@
+{% extends "base.html" %}{% load church_tags %}
+{% block title %}Welfare claims{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Welfare claims</h1><p class="muted">Benefits requested by members, approved by the welfare committee and paid from the Welfare Fund.</p></div>
+<div class="actions">{% if perms.welfare.add_welfareclaim %}<a class="btn" href="{% url 'welfare:claim_add' %}">Record a claim</a>{% endif %}</div></div>
+<form class="filters" method="get"><div><label>Status</label><select name="status"><option value="">All</option>{% for v, l in statuses %}<option value="{{ v }}" {% if request.GET.status == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div><div><button class="btn secondary">Filter</button></div></form>
+<div class="table-wrap"><table><thead><tr><th>Date</th><th>Member</th><th>Benefit</th><th>Status</th><th class="num">Requested</th><th class="num">Approved</th></tr></thead><tbody>
+{% for c in object_list %}<tr><td>{{ c.event_date|date:"j M Y" }}</td><td><a href="{{ c.get_absolute_url }}">{{ c.welfare_member.member }}</a></td><td>{{ c.get_claim_type_display }}</td>
+<td><span class="badge {% if c.status == 'paid' %}good{% elif c.status == 'rejected' %}grey{% elif c.status == 'pending' %}warn{% endif %}">{{ c.get_status_display }}</span></td>
+<td class="num">{{ c.amount_requested|money }}</td><td class="num">{% if c.amount_approved %}{{ c.amount_approved|money }}{% endif %}</td></tr>
+{% empty %}<tr><td colspan="6" class="muted">No claims yet.</td></tr>{% endfor %}</tbody></table></div>
+{% include "_pagination.html" %}
+{% endblock %}

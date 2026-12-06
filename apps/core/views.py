@@ -51,7 +51,19 @@ def dashboard(request):
         if last_service:
             same_day = Meeting.objects.filter(meeting_type=Meeting.MeetingType.SUNDAY, date=last_service.date)
             ctx["last_service_total"] = sum(m.total_attendance for m in same_day.select_related("headcount"))
+    if user.has_perm("attendance.view_visitor"):
         ctx["new_visitors"] = Visitor.objects.filter(follow_up_status=Visitor.FollowUp.NEW).count()
+        ctx["my_followups"] = Visitor.objects.filter(assigned_to=user, next_contact_date__lte=today).exclude(
+            follow_up_status__in=[Visitor.FollowUp.JOINED, Visitor.FollowUp.NOT_INTERESTED]
+        ).count()
+    if user.has_perm("welfare.view_welfareclaim"):
+        from apps.welfare.models import WelfareClaim
+
+        ctx["pending_claims"] = WelfareClaim.objects.filter(status=WelfareClaim.Status.PENDING).count()
+    if user.has_perm("projects.view_project"):
+        from apps.projects.models import Project
+
+        ctx["projects"] = Project.objects.filter(status=Project.Status.ACTIVE)[:3]
 
     if user.has_perm("finance.view_incomeentry"):
         valid = IncomeEntry.objects.valid()
@@ -92,7 +104,8 @@ class SettingsView(StaffPermissionMixin, UpdateView):
     fields = [
         "church_name", "short_name", "logo", "phone", "email", "address", "currency_code", "currency_symbol",
         "financial_year_start_month", "children_max_age", "youth_max_age", "expense_approval_limit",
-        "welfare_monthly_due", "welfare_max_arrears_months", "privacy_notice",
+        "welfare_monthly_due", "welfare_max_arrears_months", "sms_sender_id", "send_giving_receipts",
+        "receipt_message", "birthday_greetings", "birthday_message", "privacy_notice",
     ]
     success_url = reverse_lazy("core:dashboard")
     extra_context = {"title": "Church settings", "multipart": True}

@@ -1,5 +1,11 @@
 {% extends "base.html" %}{% load church_tags %}
-{% block title %}Dashboard{% endblock %}
+{% block title %}Dashboard{% if projects %}
+<div class="card"><h2>Projects</h2>
+  {% for p in projects %}<div style="margin-bottom:.75rem"><div style="display:flex;justify-content:space-between"><a href="{{ p.get_absolute_url }}"><strong>{{ p }}</strong></a><span class="small">{{ p.raised|money }} of {{ p.target_amount|money }} ({{ p.percent }}%)</span></div>
+  <div class="bar-track" style="height:10px;margin-top:.25rem"><div class="bar" style="height:10px;width:{{ p.percent }}%;background:var(--gold)"></div></div></div>{% endfor %}
+</div>
+{% endif %}
+{% endblock %}
 {% block content %}
 <div class="page-head">
   <div><h1>Welcome, {{ user.first_name|default:user.username }}</h1><p class="muted">{{ today|date:"l, j F Y" }}</p></div>
@@ -41,13 +47,21 @@
     {% empty %}<p class="muted">No income recorded yet this month.</p>{% endfor %}
   </div>
   {% endif %}
-  {% if birthdays is not None %}
+  {% if birthdays is not None or new_visitors is not None %}
   <div class="card"><h2>Birthdays this week</h2>
     {% for d, m in birthdays %}
       <div style="display:flex;justify-content:space-between;padding:.3rem 0;border-bottom:1px solid var(--line)"><a href="{{ m.get_absolute_url }}">{{ m }}</a><span class="muted small">{{ d|date:"D j M" }}</span></div>
     {% empty %}<p class="muted">No birthdays in the next 7 days.</p>{% endfor %}
-    {% if new_visitors %}<p style="margin-top:1rem"><a href="{% url 'attendance:visitor_list' %}?status=new">{{ new_visitors }} visitor{{ new_visitors|pluralize }} waiting for follow-up</a></p>{% endif %}
+    {% if new_visitors %}<p style="margin-top:1rem"><a href="{% url 'attendance:visitor_list' %}?status=new">{{ new_visitors }} visitor{{ new_visitors|pluralize }} not yet contacted</a></p>{% endif %}
+    {% if my_followups %}<p><a href="{% url 'attendance:visitor_list' %}?mine=1&due=1">{{ my_followups }} follow-up{{ my_followups|pluralize }} due for you</a></p>{% endif %}
+    {% if pending_claims %}<p><a href="{% url 'welfare:claim_list' %}?status=pending">{{ pending_claims }} welfare claim{{ pending_claims|pluralize }} awaiting a decision</a></p>{% endif %}
   </div>
   {% endif %}
 </div>
+{% if projects %}
+<div class="card"><h2>Projects</h2>
+  {% for p in projects %}<div style="margin-bottom:.75rem"><div style="display:flex;justify-content:space-between"><a href="{{ p.get_absolute_url }}"><strong>{{ p }}</strong></a><span class="small">{{ p.raised|money }} of {{ p.target_amount|money }} ({{ p.percent }}%)</span></div>
+  <div class="bar-track" style="height:10px;margin-top:.25rem"><div class="bar" style="height:10px;width:{{ p.percent }}%;background:var(--gold)"></div></div></div>{% endfor %}
+</div>
+{% endif %}
 {% endblock %}

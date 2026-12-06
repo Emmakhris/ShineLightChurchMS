@@ -18,6 +18,9 @@ urlpatterns = [
     path("members/", include("apps.members.urls")),
     path("attendance/", include("apps.attendance.urls")),
     path("finance/", include("apps.finance.urls")),
+    path("welfare/", include("apps.welfare.urls")),
+    path("projects/", include("apps.projects.urls")),
+    path("messages/", include("apps.messaging.urls")),
 ]
 
 if settings.DEBUG:

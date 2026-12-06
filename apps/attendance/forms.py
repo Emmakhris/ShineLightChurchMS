@@ -2,7 +2,7 @@ from django import forms
 
 from apps.members.forms import DateInput
 
-from .models import HeadCount, Meeting, Visitor
+from .models import FollowUpNote, HeadCount, Meeting, Visitor
 
 
 class MeetingForm(forms.ModelForm):
@@ -44,5 +44,24 @@ class HeadCountForm(forms.ModelForm):
 class VisitorForm(forms.ModelForm):
     class Meta:
         model = Visitor
-        fields = ["meeting", "name", "gender", "phone", "address", "invited_by", "prayer_request", "follow_up_status"]
-        widgets = {"prayer_request": forms.Textarea(attrs={"rows": 2})}
+        fields = [
+            "meeting", "name", "gender", "phone", "address", "invited_by", "prayer_request",
+            "follow_up_status", "assigned_to", "next_contact_date",
+        ]
+        widgets = {"prayer_request": forms.Textarea(attrs={"rows": 2}), "next_contact_date": DateInput()}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        from apps.accounts.models import User
+
+        self.fields["assigned_to"].queryset = User.objects.filter(is_active=True)
+
+
+class FollowUpNoteForm(forms.ModelForm):
+    next_contact_date = forms.DateField(required=False, widget=DateInput(), help_text="When to contact them next.")
+    follow_up_status = forms.ChoiceField(choices=Visitor.FollowUp.choices)
+
+    class Meta:
+        model = FollowUpNote
+        fields = ["method", "note"]
+        widgets = {"note": forms.Textarea(attrs={"rows": 3})}

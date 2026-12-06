@@ -1,0 +1,19 @@
+{% extends "base.html" %}{% load church_tags %}
+{% block title %}Projects{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Projects</h1><p class="muted">What the church is raising money for, and how close each one is.</p></div>
+<div class="actions">
+  <a class="btn secondary" href="{% url 'projects:pledge_list' %}">Pledges</a>
+  {% if perms.projects.add_project %}<a class="btn" href="{% url 'projects:project_add' %}">New project</a>{% endif %}
+</div></div>
+<div class="grid grid-2">
+{% for p in object_list %}
+<a class="card" href="{{ p.get_absolute_url }}" style="color:inherit;text-decoration:none">
+  <div style="display:flex;justify-content:space-between;gap:1rem"><h2>{{ p }}</h2><span class="badge {% if p.status == 'active' %}gold{% elif p.status == 'completed' %}good{% else %}grey{% endif %}">{{ p.get_status_display }}</span></div>
+  <div class="bar-track" style="height:14px;margin:.5rem 0"><div class="bar" style="width:{{ p.percent }}%;background:var(--gold)"></div></div>
+  <div style="display:flex;justify-content:space-between" class="small"><span><strong>{{ p.raised|money }}</strong> raised of {{ p.target_amount|money }}</span><span>{{ p.percent }}%</span></div>
+  {% if p.end_date %}<div class="small muted">Target date {{ p.end_date|date:"j M Y" }}</div>{% endif %}
+</a>
+{% empty %}<div class="card"><p class="muted">No projects yet. Create one to start receiving pledges and contributions.</p></div>{% endfor %}
+</div>
+{% endblock %}

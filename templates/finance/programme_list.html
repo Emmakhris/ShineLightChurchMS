@@ -1,0 +1,11 @@
+{% extends "base.html" %}{% load church_tags %}
+{% block title %}Programmes{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Programmes and events</h1><p class="muted">Conventions, harvest, retreats and other programmes, each with its own budget and result.</p></div>
+<div class="actions">{% if perms.finance.add_programme %}<a class="btn" href="{% url 'finance:programme_add' %}">New programme</a>{% endif %}</div></div>
+<div class="table-wrap"><table><thead><tr><th>Programme</th><th>Dates</th><th>Status</th><th class="num">Income</th><th class="num">Spent</th><th class="num">Result</th></tr></thead><tbody>
+{% for p in object_list %}<tr><td><a href="{{ p.get_absolute_url }}"><strong>{{ p }}</strong></a></td><td>{{ p.start_date|date:"j M Y" }}{% if p.end_date %} – {{ p.end_date|date:"j M Y" }}{% endif %}</td>
+<td><span class="badge {% if p.status == 'running' %}gold{% elif p.status == 'closed' %}grey{% endif %}">{{ p.get_status_display }}</span></td>
+<td class="num">{{ p.actual_income|money }}</td><td class="num">{{ p.actual_expense|money }}</td><td class="num" style="color:{% if p.net >= 0 %}var(--good){% else %}var(--bad){% endif %}">{{ p.net|money }}</td></tr>
+{% empty %}<tr><td colspan="6" class="muted">No programmes yet.</td></tr>{% endfor %}</tbody></table></div>
+{% endblock %}

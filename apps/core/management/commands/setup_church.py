@@ -34,6 +34,7 @@ INCOME_TYPES = [
     ("Missions Offering", "MIS", False),
     ("Welfare Dues", "WEL", True),
     ("Programme Income", "PRG", False),
+    ("Project Contribution", "GEN", False),
     ("Donation", "GEN", False),
     ("Other Income", "GEN", False),
 ]

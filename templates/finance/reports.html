@@ -10,6 +10,9 @@
   <a class="card" href="{% url 'finance:tithe_report' %}" style="color:inherit"><h3 style="color:var(--blue-dark)">Tithe report</h3><p class="muted small">Tithes by member for a period, exportable to Excel.</p></a>
   <a class="card" href="{% url 'members:member_list' %}" style="color:inherit"><h3 style="color:var(--blue-dark)">Member giving statements</h3><p class="muted small">Open a member and choose "Giving statement" to print their yearly statement.</p></a>
   {% endif %}
+  {% if perms.finance.view_programme %}<a class="card" href="{% url 'finance:programme_list' %}" style="color:inherit"><h3 style="color:var(--blue-dark)">Programme results</h3><p class="muted small">Budget against actual income and spending for each convention, harvest or event.</p></a>{% endif %}
+  {% if perms.welfare.view_welfaremember %}<a class="card" href="{% url 'welfare:member_list' %}" style="color:inherit"><h3 style="color:var(--blue-dark)">Welfare report</h3><p class="muted small">Welfare Fund balance, dues collected, benefits paid and who is behind.</p></a>{% endif %}
+  {% if perms.projects.view_project %}<a class="card" href="{% url 'projects:project_list' %}" style="color:inherit"><h3 style="color:var(--blue-dark)">Project progress</h3><p class="muted small">Raised against target, pledges outstanding and spending for each project.</p></a>{% endif %}
   <a class="card" href="{% url 'finance:income_list' %}" style="color:inherit"><h3 style="color:var(--blue-dark)">Income register</h3><p class="muted small">Filter all income by type, fund, occasion or date and export to Excel.</p></a>
 </div>
 {% endblock %}

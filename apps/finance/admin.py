@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import Expense, ExpenseCategory, Fund, IncomeEntry, IncomeType, Occasion, PaymentAccount
+from .models import Expense, ExpenseCategory, Fund, IncomeEntry, IncomeType, Occasion, PaymentAccount, Programme
 
 
 @admin.register(IncomeEntry)
@@ -22,5 +22,5 @@ class ExpenseAdmin(admin.ModelAdmin):
         return False
 
 
-for model in (Fund, IncomeType, Occasion, PaymentAccount, ExpenseCategory):
+for model in (Fund, IncomeType, Occasion, PaymentAccount, ExpenseCategory, Programme):
     admin.site.register(model)

@@ -1,0 +1,38 @@
+{% extends "base.html" %}{% load church_tags %}
+{% block title %}{{ object }}{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>{{ object }}</h1><p class="muted">{{ object.get_status_display }} · fund: {{ object.fund }}{% if object.end_date %} · target date {{ object.end_date|date:"j M Y" }}{% endif %}</p></div>
+<div class="actions">
+  {% if perms.projects.add_pledge %}<a class="btn secondary" href="{% url 'projects:pledge_add' %}?project={{ object.pk }}">Record a pledge</a>{% endif %}
+  {% if perms.projects.change_project %}<a class="btn secondary" href="{% url 'projects:project_edit' object.pk %}">Edit</a>{% endif %}
+  <button class="btn secondary" onclick="window.print()">Print</button>
+</div></div>
+{% if object.description %}<p>{{ object.description|linebreaksbr }}</p>{% endif %}
+<div class="card">
+  <div class="bar-track" style="height:22px"><div class="bar" style="height:22px;width:{{ object.percent }}%;background:var(--gold)"></div></div>
+  <div class="grid grid-4" style="margin-top:1rem">
+    <div><div class="muted small">Target</div><div style="font-size:1.3rem;font-weight:700">{{ object.target_amount|money }}</div></div>
+    <div><div class="muted small">Raised ({{ object.percent }}%)</div><div style="font-size:1.3rem;font-weight:700;color:var(--good)">{{ object.raised|money }}</div></div>
+    <div><div class="muted small">Still needed</div><div style="font-size:1.3rem;font-weight:700">{{ object.remaining|money }}</div></div>
+    <div><div class="muted small">Pledged, not yet paid</div><div style="font-size:1.3rem;font-weight:700">{{ pledge_balance|money }}</div></div>
+  </div>
+  <p class="small muted">Spent from this project's fund so far: {{ object.spent|money }}.</p>
+</div>
+<div class="grid grid-2">
+  {% if perms.finance.add_incomeentry %}<div class="card"><h2>Record a contribution</h2>
+    <form method="post" action="{% url 'projects:contribute' object.pk %}" class="stack">{% csrf_token %}
+      <div class="form-grid">{% for field in form %}{% include "_field.html" %}{% endfor %}</div>
+      <button class="btn gold" type="submit">Save contribution</button></form></div>{% endif %}
+  <div class="card"><h2>Pledges</h2>
+    {% for pl in pledges %}<div style="display:flex;justify-content:space-between;padding:.3rem 0;border-bottom:1px solid var(--line)">
+      <a href="{{ pl.get_absolute_url }}">{{ pl.pledger }}</a>
+      <span class="small">{% if perms.finance.view_giving %}{{ pl.paid|money }} of {{ pl.amount|money }}{% endif %} {% if pl.status == 'fulfilled' %}<span class="badge good">Fulfilled</span>{% elif pl.is_overdue %}<span class="badge bad">Overdue</span>{% else %}<span class="badge warn">Open</span>{% endif %}</span></div>
+    {% empty %}<p class="muted">No pledges yet.</p>{% endfor %}
+  </div>
+</div>
+{% if top_givers is not None %}<div class="grid grid-2">
+  <div class="card"><h2>Top contributors</h2>{% for g in top_givers %}<div style="display:flex;justify-content:space-between;padding:.25rem 0"><span>{{ g.member__first_name }} {{ g.member__last_name }}</span><span class="num">{{ g.total|money }}</span></div>{% empty %}<p class="muted">None yet.</p>{% endfor %}</div>
+  <div class="card"><h2>Recent contributions</h2>{% for c in contributions %}<div style="display:flex;justify-content:space-between;padding:.25rem 0"><a href="{{ c.get_absolute_url }}">{{ c.date|date:"j M" }} · {{ c.giver }}</a><span class="num">{{ c.amount|money }}</span></div>{% empty %}<p class="muted">None yet.</p>{% endfor %}</div>
+</div>{% endif %}
+{% if spending %}<div class="card"><h2>Spending</h2>{% for e in spending %}<div style="display:flex;justify-content:space-between;padding:.25rem 0"><a href="{{ e.get_absolute_url }}">{{ e.paid_on|date:"j M Y" }} · {{ e.payee }}: {{ e.description }}</a><span class="num">{{ e.amount|money }}</span></div>{% endfor %}</div>{% endif %}
+{% endblock %}

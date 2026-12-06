@@ -24,18 +24,31 @@
         {% if perms.members.view_group %}<a href="{% url 'members:group_list' %}" class="{% if '/groups' in path %}active{% endif %}">Groups and fellowships</a>{% endif %}
         {% if perms.members.view_leadershipassignment %}<a href="{% url 'members:leadership_list' %}" class="{% if '/leadership' in path %}active{% endif %}">Leadership</a>{% endif %}
       {% endif %}
-      {% if perms.attendance.view_meeting %}
+      {% if perms.attendance.view_meeting or perms.attendance.view_visitor %}
         <div class="section">Attendance</div>
-        <a href="{% url 'attendance:meeting_list' %}" class="{% if path == '/attendance/' or '/attendance/new' in path %}active{% endif %}">Services and meetings</a>
-        {% if perms.attendance.view_visitor %}<a href="{% url 'attendance:visitor_list' %}" class="{% if '/visitors' in path %}active{% endif %}">Visitors</a>{% endif %}
-        {% if not perms.accounts.scope_to_own_groups or user.is_superuser %}<a href="{% url 'attendance:report' %}" class="{% if '/attendance/report' in path %}active{% endif %}">Attendance report</a>{% endif %}
+        {% if perms.attendance.view_meeting %}<a href="{% url 'attendance:meeting_list' %}" class="{% if path == '/attendance/' or '/attendance/new' in path %}active{% endif %}">Services and meetings</a>{% endif %}
+        {% if perms.attendance.view_visitor %}<a href="{% url 'attendance:visitor_list' %}" class="{% if '/visitors' in path %}active{% endif %}">Visitors and follow-up</a>{% endif %}
+        {% if perms.attendance.view_meeting and not perms.accounts.scope_to_own_groups or user.is_superuser %}<a href="{% url 'attendance:report' %}" class="{% if '/attendance/report' in path %}active{% endif %}">Attendance report</a>{% endif %}
+      {% endif %}
+      {% if perms.welfare.view_welfaremember or perms.projects.view_project %}
+        <div class="section">Welfare and projects</div>
+        {% if perms.welfare.view_welfaremember %}<a href="{% url 'welfare:member_list' %}" class="{% if path == '/welfare/' or '/welfare/members' in path or '/welfare/enrol' in path %}active{% endif %}">Welfare</a>{% endif %}
+        {% if perms.welfare.view_welfareclaim %}<a href="{% url 'welfare:claim_list' %}" class="{% if '/welfare/claims' in path %}active{% endif %}">Welfare claims</a>{% endif %}
+        {% if perms.projects.view_project %}<a href="{% url 'projects:project_list' %}" class="{% if request.resolver_match.url_name in 'project_list project_add project_detail project_edit' %}active{% endif %}">Projects</a>{% endif %}
+        {% if perms.projects.view_pledge %}<a href="{% url 'projects:pledge_list' %}" class="{% if '/projects/pledges' in path %}active{% endif %}">Pledges</a>{% endif %}
       {% endif %}
       {% if perms.finance.view_incomeentry or perms.finance.view_expense %}
         <div class="section">Finance</div>
         {% if perms.finance.view_incomeentry %}<a href="{% url 'finance:income_list' %}" class="{% if '/finance/income' in path %}active{% endif %}">Income</a>{% endif %}
         {% if perms.finance.view_expense %}<a href="{% url 'finance:expense_list' %}" class="{% if '/finance/expenses' in path %}active{% endif %}">Expenses</a>{% endif %}
+        {% if perms.finance.view_programme %}<a href="{% url 'finance:programme_list' %}" class="{% if '/finance/programmes' in path %}active{% endif %}">Programmes</a>{% endif %}
         {% if perms.finance.view_incomeentry %}<a href="{% url 'finance:reports' %}" class="{% if '/finance/reports' in path %}active{% endif %}">Reports</a>{% endif %}
         {% if perms.finance.view_fund %}<a href="{% url 'finance:setup' %}" class="{% if '/finance/setup' in path %}active{% endif %}">Funds and accounts</a>{% endif %}
+      {% endif %}
+      {% if perms.messaging.view_message %}
+        <div class="section">Messages</div>
+        {% if perms.messaging.add_message %}<a href="{% url 'messaging:compose' %}" class="{% if '/messages/new' in path %}active{% endif %}">Send SMS or email</a>{% endif %}
+        <a href="{% url 'messaging:message_list' %}" class="{% if request.resolver_match.url_name == 'message_list' or request.resolver_match.url_name == 'message_detail' %}active{% endif %}">Sent messages</a>
       {% endif %}
       {% if user.is_superuser or perms.core.view_audit_trail or perms.core.change_churchsettings %}
         <div class="section">Administration</div>

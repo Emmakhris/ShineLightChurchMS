@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Send a message{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Send SMS or email</h1><p class="muted">Only members who agreed to SMS and have a phone number receive texts.</p></div>
+<div class="actions"><a class="btn secondary" href="{% url 'messaging:message_list' %}">Sent messages</a></div></div>
+<div class="grid grid-2">
+<div class="card"><form method="post" class="stack">{% csrf_token %}
+  {{ form.non_field_errors }}
+  <div class="form-grid">
+    <div class="field wide"><label>Send as</label><div style="display:flex;gap:1.5rem">{% for radio in form.channel %}<label class="check-inline">{{ radio.tag }} {{ radio.choice_label }}</label>{% endfor %}</div></div>
+    {% for field in form %}{% if field.name != 'channel' %}{% include "_field.html" %}{% endif %}{% endfor %}
+  </div>
+  <p class="small muted" id="charcount"></p>
+  <div class="actions"><button class="btn secondary" type="submit" name="preview" value="1">Preview who gets it</button>
+  <button class="btn" type="submit" name="send" value="1">Send now</button></div>
+</form></div>
+{% if preview %}<div class="card"><h2>{{ count }} will receive it</h2><p class="muted small">{{ label }}</p>
+  {% for t in targets %}<div style="display:flex;justify-content:space-between;padding:.2rem 0;border-bottom:1px solid var(--line)"><span>{{ t.name }}</span><span class="small muted">{{ t.to }}</span></div>{% endfor %}
+  {% if count > 50 %}<p class="small muted">and {{ count|add:"-50" }} more.</p>{% endif %}
+</div>{% endif %}
+</div>
+<script>
+  (function () {
+    var body = document.getElementById('id_body'), out = document.getElementById('charcount');
+    function update() { var n = body.value.length; out.textContent = n + ' characters, about ' + Math.max(1, Math.ceil(n / 153)) + ' SMS per person.'; }
+    body.addEventListener('input', update); update();
+  })();
+</script>
+{% endblock %}

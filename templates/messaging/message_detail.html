@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Message{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>{{ object.get_channel_display }}: {{ object.audience }}</h1><p class="muted">{{ object.created_at|date:"j F Y H:i" }} · {{ object.get_kind_display }} · {{ object.sent_count }} sent{% if object.failed_count %}, {{ object.failed_count }} failed{% endif %}</p></div></div>
+<div class="card">{% if object.subject %}<h2>{{ object.subject }}</h2>{% endif %}<p style="white-space:pre-wrap">{{ object.body }}</p></div>
+<div class="table-wrap"><table><thead><tr><th>Name</th><th>To</th><th>Status</th><th>Details</th></tr></thead><tbody>
+{% for r in object.recipients.all %}<tr><td>{% if r.member %}<a href="{{ r.member.get_absolute_url }}">{{ r.name }}</a>{% else %}{{ r.name }}{% endif %}</td><td class="small">{{ r.to }}</td>
+<td>{% if r.status == 'sent' %}<span class="badge good">Sent</span>{% else %}<span class="badge bad">Failed</span>{% endif %}</td><td class="small muted">{{ r.error|default:r.provider_ref }}</td></tr>{% endfor %}
+</tbody></table></div>
+{% endblock %}

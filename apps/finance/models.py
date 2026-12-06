@@ -106,6 +106,47 @@ class Occasion(TimeStampedModel):
         return f"{self.name} {self.year}" if self.year else self.name
 
 
+class Programme(TimeStampedModel):
+    """A church programme or event with its own budget: convention, harvest, retreat..."""
+
+    class Status(models.TextChoices):
+        PLANNED = "planned", "Planned"
+        RUNNING = "running", "Running"
+        CLOSED = "closed", "Closed"
+
+    name = models.CharField(max_length=150)
+    description = models.TextField(blank=True)
+    start_date = models.DateField()
+    end_date = models.DateField(null=True, blank=True)
+    budget_income = models.DecimalField("Budgeted income", **MONEY, default=Decimal("0"))
+    budget_expense = models.DecimalField("Budgeted expenditure", **MONEY, default=Decimal("0"))
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.PLANNED)
+
+    class Meta:
+        ordering = ["-start_date"]
+
+    def __str__(self):
+        return self.name
+
+    def get_absolute_url(self):
+        return reverse("finance:programme_detail", args=[self.pk])
+
+    @property
+    def actual_income(self):
+        return IncomeEntry.objects.valid().filter(programme=self).aggregate(s=Sum("amount"))["s"] or Decimal("0")
+
+    @property
+    def actual_expense(self):
+        return (
+            Expense.objects.filter(programme=self, status=Expense.Status.PAID).aggregate(s=Sum("amount"))["s"]
+            or Decimal("0")
+        )
+
+    @property
+    def net(self):
+        return self.actual_income - self.actual_expense
+
+
 class PaymentMethod(models.TextChoices):
     CASH = "cash", "Cash"
     MOMO = "momo", "Mobile money"
@@ -132,6 +173,15 @@ class IncomeEntry(TimeStampedModel):
     occasion = models.ForeignKey(Occasion, null=True, blank=True, on_delete=models.PROTECT, related_name="income")
     meeting = models.ForeignKey(
         Meeting, null=True, blank=True, on_delete=models.SET_NULL, related_name="income", verbose_name="Service"
+    )
+    programme = models.ForeignKey(
+        Programme, null=True, blank=True, on_delete=models.PROTECT, related_name="income"
+    )
+    project = models.ForeignKey(
+        "projects.Project", null=True, blank=True, on_delete=models.PROTECT, related_name="contributions"
+    )
+    pledge = models.ForeignKey(
+        "projects.Pledge", null=True, blank=True, on_delete=models.PROTECT, related_name="payments"
     )
     payment_method = models.CharField(max_length=6, choices=PaymentMethod.choices, default=PaymentMethod.CASH)
     account = models.ForeignKey(
@@ -209,6 +259,9 @@ class Expense(TimeStampedModel):
     payee = models.CharField(max_length=150)
     description = models.CharField(max_length=255)
     amount = models.DecimalField(**MONEY, validators=POSITIVE)
+    programme = models.ForeignKey(
+        Programme, null=True, blank=True, on_delete=models.PROTECT, related_name="expenses"
+    )
     attachment = models.FileField(upload_to="expenses/%Y/", blank=True, help_text="Invoice or receipt")
     status = models.CharField(max_length=10, choices=Status.choices, default=Status.PENDING)
     finance_approved_by = models.ForeignKey(

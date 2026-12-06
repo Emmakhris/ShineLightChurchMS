@@ -1,0 +1,13 @@
+{% extends "base.html" %}{% load church_tags %}
+{% block title %}Pledge reminders{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Send pledge reminders</h1><p class="muted">{{ pledges|length }} open pledge{{ pledges|length|pluralize }} with a balance and a phone number.</p></div></div>
+<div class="grid grid-2">
+<div class="card"><form method="post" action="?{{ query }}" class="stack">{% csrf_token %}
+  {% for field in form %}{% include "_field.html" %}{% endfor %}
+  <div class="actions"><button class="btn" type="submit" {% if not pledges %}disabled{% endif %}>Send {{ pledges|length }} reminder{{ pledges|length|pluralize }}</button>
+  <a class="btn secondary" href="{% url 'projects:pledge_list' %}?{{ query }}">Back</a></div>
+</form></div>
+<div class="card"><h2>Who gets one</h2>{% for p in pledges %}<div style="display:flex;justify-content:space-between;padding:.2rem 0;border-bottom:1px solid var(--line)"><span>{{ p.pledger }} · {{ p.purpose }}</span><span class="small">{{ p.balance|money }}</span></div>{% empty %}<p class="muted">No one to remind.</p>{% endfor %}</div>
+</div>
+{% endblock %}

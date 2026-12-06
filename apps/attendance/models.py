@@ -1,5 +1,6 @@
 from datetime import date
 
+from django.conf import settings
 from django.db import models
 from django.urls import reverse
 
@@ -92,6 +93,11 @@ class Visitor(TimeStampedModel):
     invited_by = models.CharField(max_length=150, blank=True)
     prayer_request = models.TextField(blank=True)
     follow_up_status = models.CharField(max_length=15, choices=FollowUp.choices, default=FollowUp.NEW)
+    assigned_to = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="visitors_to_follow",
+        help_text="Who will call or visit them.",
+    )
+    next_contact_date = models.DateField(null=True, blank=True)
     became_member = models.ForeignKey(Member, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
 
     class Meta:
@@ -99,3 +105,24 @@ class Visitor(TimeStampedModel):
 
     def __str__(self):
         return self.name
+
+    def get_absolute_url(self):
+        return reverse("attendance:visitor_detail", args=[self.pk])
+
+
+class FollowUpNote(TimeStampedModel):
+    class Method(models.TextChoices):
+        CALL = "call", "Phone call"
+        VISIT = "visit", "Home visit"
+        SMS = "sms", "SMS / WhatsApp"
+        CHURCH = "church", "Met at church"
+
+    visitor = models.ForeignKey(Visitor, on_delete=models.CASCADE, related_name="notes")
+    method = models.CharField(max_length=6, choices=Method.choices, default=Method.CALL)
+    note = models.TextField()
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"{self.get_method_display()} with {self.visitor}"

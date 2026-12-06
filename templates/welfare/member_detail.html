@@ -1,0 +1,35 @@
+{% extends "base.html" %}{% load church_tags %}
+{% block title %}Welfare · {{ object.member }}{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>{{ object.member }}</h1>
+  <p class="muted">Welfare member since {{ object.start_month|date:"F Y" }} ·
+  {% if not object.is_active %}<span class="badge grey">Stopped</span>{% elif object.in_good_standing %}<span class="badge good">Good standing</span>{% else %}<span class="badge bad">Behind on dues</span>{% endif %}</p></div>
+<div class="actions">
+  <a class="btn secondary" href="{{ object.member.get_absolute_url }}">Member profile</a>
+  {% if perms.welfare.add_welfareclaim and object.in_good_standing %}<a class="btn secondary" href="{% url 'welfare:claim_add' %}?member={{ object.pk }}">Record a claim</a>{% endif %}
+  {% if perms.welfare.change_welfaremember %}<form method="post" action="{% url 'welfare:toggle' object.pk %}">{% csrf_token %}<button class="btn {% if object.is_active %}danger{% else %}secondary{% endif %}" type="submit">{% if object.is_active %}Stop membership{% else %}Re-activate{% endif %}</button></form>{% endif %}
+</div></div>
+<div class="grid grid-4" style="margin-bottom:1.25rem">
+  <div class="stat"><div class="label">Paid up to</div><div class="value" style="font-size:1.3rem">{{ object.paid_up_to|date:"M Y"|default:"—" }}</div></div>
+  <div class="stat"><div class="label">Months behind</div><div class="value">{{ object.arrears_months }}</div></div>
+  <div class="stat"><div class="label">Arrears</div><div class="value" style="font-size:1.3rem">{{ object.arrears_amount|money }}</div></div>
+  <div class="stat"><div class="label">Total paid</div><div class="value" style="font-size:1.3rem">{{ object.total_paid|money }}</div></div>
+</div>
+<div class="grid grid-2">
+  {% if perms.welfare.add_welfarecontribution and object.is_active %}
+  <div class="card"><h2>Record dues payment</h2>
+    <p class="small muted">{{ settings.welfare_monthly_due|money }} a month. The payment covers months from {{ object.next_unpaid_month|date:"F Y" }} onwards.</p>
+    <form method="post" action="{% url 'welfare:pay' object.pk %}" class="stack">{% csrf_token %}
+      <div class="form-grid">{% for field in pay_form %}{% include "_field.html" %}{% endfor %}</div>
+      <button class="btn" type="submit">Save payment</button></form>
+  </div>{% endif %}
+  <div class="card"><h2>Months paid</h2>
+    {% for c in contributions %}<div style="display:flex;justify-content:space-between;padding:.25rem 0;border-bottom:1px solid var(--line)"><span>{{ c.period|date:"F Y" }}</span><span class="small"><a href="{{ c.income_entry.get_absolute_url }}">{{ c.income_entry.receipt_no }}</a> · {{ c.amount|money }}</span></div>
+    {% empty %}<p class="muted">No dues paid yet.</p>{% endfor %}
+  </div>
+</div>
+<div class="card"><h2>Claims</h2>
+  {% for c in claims %}<div style="display:flex;justify-content:space-between;padding:.3rem 0;border-bottom:1px solid var(--line)"><a href="{{ c.get_absolute_url }}">{{ c.get_claim_type_display }} · {{ c.event_date|date:"j M Y" }}</a><span><span class="badge">{{ c.get_status_display }}</span> {{ c.amount_approved|default:c.amount_requested|money }}</span></div>
+  {% empty %}<p class="muted">No claims.</p>{% endfor %}
+</div>
+{% endblock %}

@@ -37,6 +37,9 @@ INSTALLED_APPS = [
     "apps.portal",
     "apps.events",
     "apps.pastoral",
+    "apps.rosters",
+    "apps.checkin",
+    "apps.assets",
 ]
 
 MIDDLEWARE = [

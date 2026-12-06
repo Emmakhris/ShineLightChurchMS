@@ -1,0 +1,19 @@
+{% extends "portal/base.html" %}
+{% block title %}Serving{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>My serving rota</h1><p class="muted">Confirm your duties, or tell the team leader if you can't make it.</p></div></div>
+<div class="grid grid-2">
+<div class="card"><h2>Coming up</h2>
+{% for d in duties %}<div style="padding:.5rem 0;border-bottom:1px solid var(--line)">
+  <div style="display:flex;justify-content:space-between;gap:.5rem"><strong>{{ d.position.team }}: {{ d.position.name }}</strong>
+  <span class="badge {% if d.status == 'confirmed' %}good{% elif d.status == 'declined' %}bad{% else %}gold{% endif %}">{{ d.get_status_display }}</span></div>
+  <div class="small muted">{{ d.service.name }} · {{ d.service.date|date:"l j F" }}{% if d.service.time %} · {{ d.service.time|time:"H:i" }}{% endif %}</div>
+  {% if d.status != 'confirmed' %}<form method="post" style="display:flex;gap:.4rem;margin-top:.35rem">{% csrf_token %}<input type="hidden" name="duty" value="{{ d.pk }}">
+    <button class="btn small" name="action" value="confirm" type="submit">I'll be there</button>
+    {% if d.status != 'declined' %}<input name="note" placeholder="Reason (optional)" style="flex:1"><button class="btn secondary small" name="action" value="decline" type="submit">Can't make it</button>{% endif %}</form>{% endif %}
+</div>{% empty %}<p class="muted">You have no duties coming up.</p>{% endfor %}</div>
+<div class="card"><h2>Dates I'm away</h2>
+{% for a in away %}<form method="post" style="display:flex;justify-content:space-between;padding:.25rem 0">{% csrf_token %}<input type="hidden" name="away" value="{{ a.pk }}"><span>{{ a.start|date:"j M" }} – {{ a.end|date:"j M Y" }} <span class="muted small">{{ a.reason }}</span></span><button class="linkbtn small" name="action" value="remove_away" type="submit">Remove</button></form>{% empty %}<p class="muted small">None.</p>{% endfor %}
+<form method="post" class="stack" style="margin-top:.75rem">{% csrf_token %}<div class="form-grid">{% for field in form %}{% include "_field.html" %}{% endfor %}</div><button class="btn secondary small" type="submit">Add</button></form>
+</div></div>
+{% endblock %}

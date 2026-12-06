@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Check-in: {{ session.name }}{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>{{ session.name }}</h1><p class="muted">{{ session.date|date:"l j F Y" }} · {{ inside|length }} in now · {{ out|length }} collected {% if not session.is_open %}<span class="badge grey">Closed</span>{% endif %}</p></div>
+<div class="actions">{% if perms.checkin.change_session %}<form method="post">{% csrf_token %}<button class="btn secondary" name="action" value="{% if session.is_open %}close{% else %}reopen{% endif %}" type="submit">{% if session.is_open %}Close session{% else %}Reopen{% endif %}</button></form>{% endif %}
+<a class="btn secondary" href="{% url 'checkin:session_list' %}">All sessions</a></div></div>
+<div class="grid grid-2">
+<div>
+{% if session.is_open and perms.checkin.add_checkin %}
+<div class="card"><h2>Check in</h2>
+  <form method="get" style="display:flex;gap:.5rem"><input name="q" value="{{ q }}" placeholder="Child's name, family name or member ID" autofocus style="flex:1"><button class="btn secondary" type="submit">Find</button></form>
+  {% if q %}
+  <form method="post" class="stack" style="margin-top:1rem">{% csrf_token %}<input type="hidden" name="action" value="checkin">
+  {% for household, kids in families %}<div style="border:1px solid var(--line);border-radius:8px;padding:.5rem .75rem;margin-bottom:.5rem">
+    <div class="small muted">{{ household|default:"No household recorded" }}</div>
+    {% for c in kids %}<label class="check-inline" style="display:flex;gap:.5rem;padding:.2rem 0"><input type="checkbox" name="child" value="{{ c.pk }}" {% if c.pk in in_ids %}disabled{% endif %}>
+      <span><strong>{{ c.full_name }}</strong> <span class="small muted">{{ c.age }} yrs</span>{% if c.child_profile.allergies %} <span class="badge bad">Allergy: {{ c.child_profile.allergies }}</span>{% endif %}{% if c.pk in in_ids %} <span class="badge good">In</span>{% endif %}</span></label>{% endfor %}
+  </div>{% empty %}<p class="muted">No children found. Children are members aged up to the Children age limit.</p>{% endfor %}
+  {% if families %}<div class="form-grid"><div class="field"><label>Dropped off by <span style="color:var(--bad)">*</span></label><input name="dropped_off_by" required></div>
+  <div class="field"><label>Their phone</label><input name="guardian_phone"></div></div>
+  <div class="actions"><button class="btn gold" type="submit">Check in and print tags</button></div>{% endif %}
+  </form>{% endif %}
+</div>{% endif %}
+{% if perms.checkin.change_checkin %}
+<div class="card"><h2>Check out</h2>
+  <form method="get" style="display:flex;gap:.5rem"><input name="code" value="{{ code }}" placeholder="Code on the parent's tag" maxlength="6" style="flex:1;text-transform:uppercase;font-family:monospace;font-size:1.1rem;letter-spacing:.15em"><button class="btn secondary" type="submit">Look up</button></form>
+  {% if to_collect is not None %}
+    {% if to_collect %}<form method="post" class="stack" style="margin-top:1rem">{% csrf_token %}<input type="hidden" name="action" value="checkout"><input type="hidden" name="code" value="{{ code }}">
+      {% for c in to_collect %}<label class="check-inline" style="display:flex;gap:.5rem;padding:.2rem 0"><input type="checkbox" name="checkin" value="{{ c.pk }}" checked> <strong>{{ c.child.full_name }}</strong> <span class="small muted">dropped off by {{ c.dropped_off_by }}</span></label>{% endfor %}
+      {% if to_collect.0.profile.authorised_pickups %}<p class="small"><strong>Authorised to collect:</strong> {{ to_collect.0.profile.authorised_pickups }}</p>{% endif %}
+      <div class="field"><label>Collected by <span style="color:var(--bad)">*</span></label><input name="collected_by" value="{{ to_collect.0.dropped_off_by }}" required></div>
+      <div class="actions"><button class="btn" type="submit">Release</button></div></form>
+    {% else %}<p class="badge bad" style="margin-top:.75rem">No child is checked in with code {{ code }}. Do not release any child; call a leader.</p>{% endif %}
+  {% endif %}
+</div>{% endif %}
+</div>
+<div class="card"><h2>In now ({{ inside|length }})</h2>
+{% for c in inside %}<div style="display:flex;justify-content:space-between;gap:.5rem;padding:.35rem 0;border-bottom:1px solid var(--line)">
+<span><strong>{{ c.child.full_name }}</strong> <span class="small muted">{{ c.checked_in_at|time:"H:i" }} · {{ c.dropped_off_by }}{% if c.guardian_phone %} · {{ c.guardian_phone }}{% endif %}</span>
+{% if c.profile.allergies %}<br><span class="badge bad">Allergy: {{ c.profile.allergies }}</span>{% endif %}{% if c.profile.medical_notes %} <span class="badge warn" title="{{ c.profile.medical_notes }}">Medical note</span>{% endif %}</span>
+<a class="small" href="{% url 'checkin:labels' session.pk c.code %}">Reprint</a></div>
+{% empty %}<p class="muted">No children checked in.</p>{% endfor %}
+{% if out %}<h3 style="margin-top:1rem">Collected</h3>{% for c in out %}<div class="small" style="padding:.15rem 0">{{ c.child.full_name }} <span class="muted">by {{ c.collected_by }} at {{ c.checked_out_at|time:"H:i" }}</span></div>{% endfor %}{% endif %}
+</div>
+</div>
+{% endblock %}

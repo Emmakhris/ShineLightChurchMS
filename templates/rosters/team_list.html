@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Rosters{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Volunteer rosters</h1><p class="muted">Who serves where at each service: ushers, choir, media, Sunday school and more.</p></div>
+<div class="actions">{% if perms.rosters.add_team %}<a class="btn" href="{% url 'rosters:team_add' %}">New team</a>{% endif %}</div></div>
+<div class="grid grid-2">
+<div>
+{% for t in object_list %}<a class="card" href="{{ t.get_absolute_url }}" style="display:block;color:inherit;text-decoration:none">
+  <h3 style="margin:0;color:var(--blue-dark)">{{ t }}</h3>
+  <div class="small muted">{% if t.leader %}Led by {{ t.leader }} · {% endif %}{% if t.group %}Members of {{ t.group }}{% else %}Members added by hand{% endif %}</div>
+  <div style="margin-top:.4rem">{% for p in t.positions.all %}<span class="badge">{{ p.name }} × {{ p.needed }}</span> {% empty %}<span class="small muted">No positions yet</span>{% endfor %}</div>
+</a>{% empty %}<div class="card"><p class="muted">No teams yet. Create one for each group that serves, e.g. Ushers, Choir, Media, Sunday School.</p></div>{% endfor %}
+</div>
+<div>
+  <div class="card"><h2>Upcoming services</h2>
+    {% for s in services %}<div style="padding:.25rem 0;border-bottom:1px solid var(--line)">{{ s.name }} <span class="small muted">{{ s.date|date:"D j M" }}{% if s.time %} · {{ s.time|time:"H:i" }}{% endif %}</span></div>{% empty %}<p class="muted">None yet. Add them below.</p>{% endfor %}
+    {% if perms.rosters.add_service %}<h3 style="margin-top:1rem">Add services</h3>
+    <form method="post" action="{% url 'rosters:services_add' %}" class="stack">{% csrf_token %}<div class="form-grid">{% for field in services_form %}{% include "_field.html" %}{% endfor %}</div>
+    <div class="actions"><button class="btn secondary" type="submit">Add services</button></div></form>{% endif %}
+  </div>
+  <div class="card"><h2>Away</h2>
+    {% for u in away %}<div class="small" style="padding:.2rem 0">{{ u.member }}: {{ u.start|date:"j M" }} – {{ u.end|date:"j M" }}{% if u.reason %} <span class="muted">({{ u.reason }})</span>{% endif %}</div>{% empty %}<p class="muted small">Nobody has said they are away. Members can do this in their portal.</p>{% endfor %}
+  </div>
+</div>
+</div>
+{% endblock %}

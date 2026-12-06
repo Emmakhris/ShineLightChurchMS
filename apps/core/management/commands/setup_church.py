@@ -12,7 +12,10 @@ from django.db import transaction
 
 from apps.accounts.roles import ROLES
 from apps.core.models import Branch, ChurchSettings
+from apps.assets.models import Category as AssetCategory
 from apps.events.models import Facility
+from apps.rosters.models import Position as RosterPosition
+from apps.rosters.models import Team
 from apps.finance.models import ExpenseCategory, Fund, IncomeType, Occasion, PaymentAccount
 from apps.members.models import Group, Position
 
@@ -58,6 +61,11 @@ GROUPS = [
 ACCOUNTS = [("Cash Box", "cash"), ("Church Bank Account", "bank"), ("Church MoMo Wallet", "momo")]
 ONLINE_TYPES = ["Tithe", "Sunday Offering", "Thanksgiving Offering", "Special Offering", "Seed / Pledge Payment",
                 "Building Fund Contribution", "Missions Offering", "Donation"]
+ASSET_CATEGORIES = [("Furniture", 10), ("Musical instruments", 5), ("Sound and media equipment", 4),
+                    ("Vehicles", 8), ("Office and computer equipment", 4), ("Kitchen and catering", 5),
+                    ("Buildings and land", None)]
+TEAMS = {"Ushers": ("Ushers", [("Door and welcome", 2), ("Offering", 4), ("Car park", 1)]),
+         "Media": ("Media Team", [("Sound desk", 1), ("Projection", 1), ("Livestream", 1)])}
 FACILITIES = [("Main Auditorium", None), ("Church Office", None)]
 
 
@@ -117,5 +125,12 @@ class Command(BaseCommand):
             Group.objects.get_or_create(name=name, defaults={"group_type": gtype})
         for name, capacity in FACILITIES:
             Facility.objects.get_or_create(name=name, defaults={"capacity": capacity})
+        for name, life in ASSET_CATEGORIES:
+            AssetCategory.objects.get_or_create(name=name, defaults={"useful_life_years": life})
+        for name, (group_name, positions) in TEAMS.items():
+            team, created = Team.objects.get_or_create(name=name, defaults={"group": Group.objects.filter(name=group_name).first()})
+            if created:
+                for order, (pos, needed) in enumerate(positions):
+                    RosterPosition.objects.create(team=team, name=pos, needed=needed, order=order)
         if options["verbosity"]:
             self.stdout.write(self.style.SUCCESS("Church data is ready."))

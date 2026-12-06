@@ -5,6 +5,9 @@ Permissions are "app_label.codename". "*.app" means every model permission in th
 
 ROLES = {
     "Head pastor": [
+        "rosters.view_*",
+        "checkin.view_*",
+        "assets.view_*",
         "*.events",
         "*.pastoral",
         "finance.approve_budget",
@@ -23,6 +26,9 @@ ROLES = {
         "core.view_audit_trail",
     ],
     "Church administrator": [
+        "*.rosters",
+        "*.checkin",
+        "*.assets",
         "*.events",
         "accounts.invite_portal_user",
         "pastoral.add_prayerrequest",
@@ -35,6 +41,8 @@ ROLES = {
         "accounts.view_user",
     ],
     "Treasurer": [
+        "assets.view_asset",
+        "assets.view_maintenance",
         "finance.add_transfer",
         "finance.change_transfer",
         "finance.add_reconciliation",
@@ -88,6 +96,13 @@ ROLES = {
         "messaging.view_message",
     ],
     "Group leader": [
+        "rosters.view_team",
+        "rosters.view_service",
+        "rosters.view_duty",
+        "rosters.add_duty",
+        "rosters.change_duty",
+        "rosters.delete_duty",
+        "rosters.add_service",
         "events.view_event",
         "events.add_event",
         "events.view_eventregistration",
@@ -130,5 +145,30 @@ ROLES = {
         "pastoral.add_prayerrequest",
         "pastoral.change_prayerrequest",
         "events.view_event",
+    ],
+    "Children's ministry": [
+        "members.view_member",
+        "members.view_household",
+        "checkin.view_session",
+        "checkin.add_session",
+        "checkin.change_session",
+        "checkin.view_checkin",
+        "checkin.add_checkin",
+        "checkin.change_checkin",
+        "checkin.view_childprofile",
+        "checkin.change_childprofile",
+        "events.view_event",
+    ],
+    "Facilities and assets": [
+        "assets.view_asset",
+        "assets.add_asset",
+        "assets.change_asset",
+        "assets.view_category",
+        "assets.add_category",
+        "assets.view_maintenance",
+        "assets.add_maintenance",
+        "events.view_event",
+        "events.view_facility",
+        "members.view_member",
     ],
 }

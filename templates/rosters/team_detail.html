@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}{{ object }} roster{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>{{ object }} roster</h1><p class="muted">{{ volunteers|length }} people can serve{% if object.leader %} · led by {{ object.leader }}{% endif %}. Green = confirmed, red = can't make it.</p></div>
+<div class="actions no-print">
+  {% if perms.rosters.add_duty and services %}<form method="post" action="{% url 'rosters:auto_fill' object.pk %}">{% csrf_token %}<input type="hidden" name="from" value="{{ start|date:'Y-m-d' }}"><input type="hidden" name="weeks" value="{{ weeks }}"><button class="btn gold" type="submit" title="Fills empty places fairly, skipping people who are away">Fill empty places</button></form>{% endif %}
+  <a class="btn secondary" href="?from={{ start|date:'Y-m-d' }}&weeks={{ weeks }}&export=xlsx">Excel</a>
+  <button class="btn secondary" onclick="window.print()">Print</button>
+  {% if perms.rosters.change_team %}<a class="btn secondary" href="{% url 'rosters:team_edit' object.pk %}">Edit team</a>{% endif %}
+</div></div>
+<div class="filters no-print" style="display:flex;gap:.5rem;align-items:center;margin-bottom:.75rem">
+  <a class="btn secondary small" href="?from={{ prev|date:'Y-m-d' }}&weeks={{ weeks }}">‹ Earlier</a>
+  <strong>{{ start|date:"j M" }} – {{ next|date:"j M Y" }}</strong>
+  <a class="btn secondary small" href="?from={{ next|date:'Y-m-d' }}&weeks={{ weeks }}">Later ›</a>
+</div>
+{% if not services %}<div class="card"><p class="muted">No services in these weeks. <a href="{% url 'rosters:team_list' %}">Add services</a> first.</p></div>
+{% elif not rows %}<div class="card"><p class="muted">Add the team's positions below first.</p></div>
+{% else %}
+<div class="table-wrap"><table><thead><tr><th>Position</th>{% for s in services %}<th>{{ s.name }}<div class="small muted" style="text-transform:none;letter-spacing:0">{{ s.date|date:"D j M" }}</div></th>{% endfor %}</tr></thead><tbody>
+{% for p, cells in rows %}<tr><td><strong>{{ p.name }}</strong><div class="small muted">needs {{ p.needed }}</div></td>
+{% for s, duties in cells %}<td style="vertical-align:top;min-width:9rem">
+  {% for d in duties %}<div style="display:flex;justify-content:space-between;gap:.25rem;align-items:center;margin-bottom:.2rem">
+    <span class="badge {% if d.status == 'confirmed' %}good{% elif d.status == 'declined' %}bad{% endif %}" title="{{ d.get_status_display }}{% if d.note %}: {{ d.note }}{% endif %}">{{ d.member.first_name }} {{ d.member.last_name|first }}.</span>
+    {% if perms.rosters.delete_duty %}<form method="post" action="{% url 'rosters:duty_remove' d.pk %}" class="no-print">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><button class="linkbtn small" title="Remove" type="submit">×</button></form>{% endif %}
+  </div>{% endfor %}
+  {% if perms.rosters.add_duty %}<form method="post" action="{% url 'rosters:duty_add' %}" class="no-print">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><input type="hidden" name="service" value="{{ s.pk }}"><input type="hidden" name="position" value="{{ p.pk }}">
+  <select name="member" onchange="this.form.submit()" style="font-size:.8rem;padding:.15rem;max-width:9rem"><option value="">+ add</option>{% for v in volunteers %}<option value="{{ v.pk }}">{{ v.full_name }}</option>{% endfor %}</select></form>{% endif %}
+</td>{% endfor %}</tr>{% endfor %}
+</tbody></table></div>{% endif %}
+<div class="grid grid-2 no-print" style="margin-top:1.25rem">
+{% if perms.rosters.change_team %}<div class="card"><h2>Positions</h2>
+  {% for p in object.positions.all %}<form method="post" action="{% url 'rosters:position_add' object.pk %}" style="display:flex;justify-content:space-between;padding:.2rem 0">{% csrf_token %}<span>{{ p.name }} <span class="muted small">× {{ p.needed }}</span></span><button class="linkbtn small" name="delete" value="{{ p.pk }}" type="submit">Remove</button></form>{% endfor %}
+  <form method="post" action="{% url 'rosters:position_add' object.pk %}" class="stack" style="margin-top:.75rem">{% csrf_token %}<div class="form-grid">{% for field in position_form %}{% include "_field.html" %}{% endfor %}</div><button class="btn secondary small" type="submit">Add position</button></form>
+</div>{% endif %}
+<div class="card"><h2>Away in these weeks</h2>{% for u in away %}<div class="small">{{ u.member }}: {{ u.start|date:"j M" }} – {{ u.end|date:"j M" }} {{ u.reason }}</div>{% empty %}<p class="muted small">Nobody.</p>{% endfor %}</div>
+</div>
+{% endblock %}

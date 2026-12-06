@@ -123,7 +123,7 @@ class SettingsView(StaffPermissionMixin, UpdateView):
         "church_name", "short_name", "logo", "phone", "email", "address", "currency_code", "currency_symbol",
         "financial_year_start_month", "children_max_age", "youth_max_age", "expense_approval_limit",
         "welfare_monthly_due", "welfare_max_arrears_months", "sms_sender_id", "send_giving_receipts",
-        "receipt_message", "birthday_greetings", "birthday_message", "privacy_notice",
+        "receipt_message", "birthday_greetings", "birthday_message", "roster_reminders", "roster_message", "privacy_notice",
     ]
     success_url = reverse_lazy("core:dashboard")
     extra_context = {"title": "Church settings", "multipart": True}

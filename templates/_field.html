@@ -1,0 +1,10 @@
+<div class="field{% if field.field.widget.input_type == 'checkbox' or field.name == 'description' or field.name == 'notes' or field.name == 'privacy_notice' or field.name == 'prayer_request' or field.name == 'groups' or field.name == 'roles' %} wide{% endif %}">
+  {% if field.field.widget.input_type == 'checkbox' %}
+    <label class="check-inline">{{ field }} {{ field.label }}</label>
+  {% else %}
+    <label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} <span style="color:var(--bad)">*</span>{% endif %}</label>
+    <div class="{% if field.name == 'groups' or field.name == 'roles' %}checks{% endif %}">{{ field }}</div>
+  {% endif %}
+  {% if field.help_text %}<div class="help">{{ field.help_text }}</div>{% endif %}
+  {{ field.errors }}
+</div>

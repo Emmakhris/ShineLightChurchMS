@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Visitors{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Visitors and follow-up</h1><p class="muted">First-timers and how follow-up is going.</p></div>
+<div class="actions">{% if perms.attendance.add_visitor %}<a class="btn" href="{% url 'attendance:visitor_add' %}">Record a visitor</a>{% endif %}</div></div>
+<form class="filters" method="get"><div><label>Follow-up</label><select name="status"><option value="">All</option>{% for v, l in statuses %}<option value="{{ v }}" {% if request.GET.status == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div><div><button class="btn secondary">Filter</button></div></form>
+<div class="table-wrap"><table><thead><tr><th>Name</th><th>Phone</th><th>Visited</th><th>Invited by</th><th>Follow-up</th><th></th></tr></thead><tbody>
+{% for v in object_list %}<tr><td><strong>{{ v.name }}</strong>{% if v.prayer_request %}<div class="small muted">Prayer: {{ v.prayer_request|truncatechars:80 }}</div>{% endif %}</td><td>{{ v.phone }}</td>
+<td>{% if v.meeting %}<a href="{{ v.meeting.get_absolute_url }}">{{ v.meeting.date|date:"j M Y" }}</a>{% else %}{{ v.created_at|date:"j M Y" }}{% endif %}</td><td>{{ v.invited_by }}</td>
+<td><span class="badge {% if v.follow_up_status == 'new' %}warn{% elif v.follow_up_status == 'joined' %}good{% elif v.follow_up_status == 'not_interested' %}grey{% endif %}">{{ v.get_follow_up_status_display }}</span></td>
+<td>{% if perms.attendance.change_visitor %}<a href="{% url 'attendance:visitor_edit' v.pk %}">Update</a>{% endif %}</td></tr>
+{% empty %}<tr><td colspan="6" class="muted">No visitors recorded.</td></tr>{% endfor %}</tbody></table></div>
+{% include "_pagination.html" %}
+{% endblock %}

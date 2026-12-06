@@ -1,0 +1,10 @@
+{% extends "base.html" %}{% load church_tags %}
+{% block title %}Fund balances{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Fund balances</h1><p class="muted">As of {{ as_of|date:"j F Y" }}</p></div>
+<div class="actions"><button class="btn secondary" onclick="window.print()">Print / PDF</button></div></div>
+<form class="filters" method="get"><div><label>As of</label><input type="date" name="as_of" value="{{ as_of|date:'Y-m-d' }}"></div><div><button class="btn secondary">Show</button></div></form>
+<div class="table-wrap" style="max-width:700px"><table><thead><tr><th>Fund</th><th class="num">Balance</th></tr></thead><tbody>
+{% for f, bal in rows %}<tr><td>{{ f }}{% if f.is_restricted %} <span class="badge gold">Restricted</span>{% endif %}</td><td class="num">{{ bal|money }}</td></tr>{% endfor %}
+</tbody><tfoot><tr><td>All funds</td><td class="num">{{ total|money }}</td></tr></tfoot></table></div>
+{% endblock %}

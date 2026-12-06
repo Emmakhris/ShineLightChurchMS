@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}{{ object }}{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>{{ object }}</h1><p class="muted">{{ object.address }} {{ object.phone }}</p></div>
+<div class="actions">{% if perms.members.change_household %}<a class="btn secondary" href="{% url 'members:household_edit' object.pk %}">Edit</a>{% endif %}</div></div>
+<div class="table-wrap"><table><thead><tr><th>Name</th><th>Role</th><th>Age group</th><th>Phone</th></tr></thead><tbody>
+{% for m in object.members.all %}<tr><td><a href="{{ m.get_absolute_url }}">{{ m }}</a></td><td>{{ m.get_household_role_display }}</td><td>{{ m.age_group }}</td><td>{{ m.phone }}</td></tr>
+{% empty %}<tr><td colspan="4" class="muted">No one linked yet. Choose this household on a member's form.</td></tr>{% endfor %}</tbody></table></div>
+{% endblock %}

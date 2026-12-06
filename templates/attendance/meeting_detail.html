@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}{{ object }}{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>{{ object.title }}</h1><p class="muted">{{ object.get_meeting_type_display }} · {{ object.date|date:"l j F Y" }}{% if object.start_time %} · {{ object.start_time|time:"g:i A" }}{% endif %}{% if object.group %} · {{ object.group }}{% endif %}</p></div>
+<div class="actions">
+  {% if perms.finance.add_incomeentry %}<a class="btn gold" href="{% url 'finance:collection_add' %}?meeting={{ object.pk }}">Record collection</a>{% endif %}
+  {% if perms.attendance.add_visitor %}<a class="btn secondary" href="{% url 'attendance:visitor_add' %}?meeting={{ object.pk }}">Add visitor</a>{% endif %}
+  {% if perms.attendance.change_meeting %}<a class="btn secondary" href="{% url 'attendance:meeting_edit' object.pk %}">Edit</a>{% endif %}
+</div></div>
+<div class="grid grid-2">
+  <div class="card"><h2>Headcount</h2>
+    {% if perms.attendance.add_headcount %}
+    <form method="post" action="{% url 'attendance:headcount_save' object.pk %}" class="stack">{% csrf_token %}
+      <div class="form-grid">{% for field in headcount_form %}{% include "_field.html" %}{% endfor %}</div>
+      <button class="btn" type="submit">Save headcount</button>
+    </form>
+    {% elif object.headcount %}<p>Men {{ object.headcount.men }}, women {{ object.headcount.women }}, children {{ object.headcount.children }}: <strong>{{ object.headcount.total }}</strong> (visitors {{ object.headcount.visitors }})</p>
+    {% else %}<p class="muted">No headcount recorded.</p>{% endif %}
+  </div>
+  <div class="card"><h2>Visitors</h2>
+    {% for v in visitors %}<div style="padding:.3rem 0;border-bottom:1px solid var(--line)"><strong>{{ v.name }}</strong> <span class="muted small">{{ v.phone }}{% if v.invited_by %} · invited by {{ v.invited_by }}{% endif %}</span></div>
+    {% empty %}<p class="muted">No visitors recorded for this service.</p>{% endfor %}
+  </div>
+</div>
+<div class="card"><h2>Mark members present <span class="muted small">({{ present_count }} present)</span></h2>
+  {% if perms.attendance.add_attendancerecord %}
+  <form method="post" action="{% url 'attendance:mark' object.pk %}">{% csrf_token %}
+    <div style="display:flex;gap:.5rem;margin-bottom:.75rem">
+      <input type="search" id="roster-filter" placeholder="Type a name or member ID to find someone" style="max-width:380px">
+      <button class="btn" type="submit">Save attendance</button>
+    </div>
+    <div class="roster" id="roster">
+      {% for m, present in roster %}<label data-name="{{ m.full_name|lower }} {{ m.member_no|lower }}"><input type="checkbox" name="present" value="{{ m.pk }}" {% if present %}checked{% endif %}> {{ m.full_name }} <span class="muted small">{{ m.member_no }}</span></label>
+      {% empty %}<p class="muted">No members to mark{% if object.group %} in {{ object.group }}{% endif %}.</p>{% endfor %}
+    </div>
+  </form>
+  <script>
+    document.getElementById('roster-filter').addEventListener('input', function (e) {
+      var q = e.target.value.trim().toLowerCase();
+      document.querySelectorAll('#roster label').forEach(function (el) {
+        el.style.display = !q || el.dataset.name.indexOf(q) !== -1 ? '' : 'none';
+      });
+    });
+  </script>
+  {% else %}<p class="muted">{{ present_count }} members marked present.</p>{% endif %}
+</div>
+{% if object.notes %}<div class="card"><h2>Notes</h2>{{ object.notes|linebreaks }}</div>{% endif %}
+{% endblock %}

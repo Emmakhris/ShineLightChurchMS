@@ -1,0 +1,29 @@
+{% extends "base.html" %}{% load church_tags %}
+{% block title %}Funds and accounts{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Funds and accounts</h1><p class="muted">Funds say what money is for; accounts say where it is kept.</p></div></div>
+<div class="grid grid-2">
+<div class="card"><div style="display:flex;justify-content:space-between"><h2>Funds</h2>{% if perms.finance.add_fund %}<a href="{% url 'finance:fund_add' %}">Add fund</a>{% endif %}</div>
+  <table><thead><tr><th>Fund</th><th class="num">Balance</th><th></th></tr></thead><tbody>
+  {% for f, bal in funds %}<tr><td>{{ f }} {% if f.is_restricted %}<span class="badge gold">Restricted</span>{% endif %}{% if not f.is_active %}<span class="badge grey">Inactive</span>{% endif %}<div class="small muted">{{ f.code }}</div></td><td class="num">{{ bal|money }}</td>
+  <td>{% if perms.finance.change_fund %}<a class="small" href="{% url 'finance:fund_edit' f.pk %}">Edit</a>{% endif %}</td></tr>{% endfor %}</tbody></table>
+</div>
+<div class="card"><div style="display:flex;justify-content:space-between"><h2>Cash, bank and MoMo accounts</h2>{% if perms.finance.add_paymentaccount %}<a href="{% url 'finance:account_add' %}">Add account</a>{% endif %}</div>
+  <table><thead><tr><th>Account</th><th class="num">Balance</th><th></th></tr></thead><tbody>
+  {% for a, bal in accounts %}<tr><td>{{ a }}<div class="small muted">{{ a.get_kind_display }}{% if a.provider %} · {{ a.provider }}{% endif %}{% if a.account_number %} · {{ a.account_number }}{% endif %}</div></td><td class="num">{{ bal|money }}</td>
+  <td>{% if perms.finance.change_paymentaccount %}<a class="small" href="{% url 'finance:account_edit' a.pk %}">Edit</a>{% endif %}</td></tr>{% endfor %}</tbody></table>
+</div>
+<div class="card"><div style="display:flex;justify-content:space-between"><h2>Income types</h2>{% if perms.finance.add_incometype %}<a href="{% url 'finance:type_add' %}">Add type</a>{% endif %}</div>
+  <table><tbody>{% for t in income_types %}<tr><td>{{ t }}{% if t.requires_member %} <span class="badge">Per member</span>{% endif %}{% if not t.is_active %} <span class="badge grey">Inactive</span>{% endif %}</td><td class="small muted">→ {{ t.default_fund }}</td>
+  <td>{% if perms.finance.change_incometype %}<a class="small" href="{% url 'finance:type_edit' t.pk %}">Edit</a>{% endif %}</td></tr>{% endfor %}</tbody></table>
+</div>
+<div>
+<div class="card"><div style="display:flex;justify-content:space-between"><h2>Special occasions</h2>{% if perms.finance.add_occasion %}<a href="{% url 'finance:occasion_add' %}">Add occasion</a>{% endif %}</div>
+  {% for o in occasions %}<span class="badge {% if o.is_active %}gold{% else %}grey{% endif %}" style="margin:0 .25rem .35rem 0">{% if perms.finance.change_occasion %}<a href="{% url 'finance:occasion_edit' o.pk %}">{{ o }}</a>{% else %}{{ o }}{% endif %}</span>{% endfor %}
+</div>
+<div class="card"><div style="display:flex;justify-content:space-between"><h2>Expense categories</h2>{% if perms.finance.add_expensecategory %}<a href="{% url 'finance:category_add' %}">Add category</a>{% endif %}</div>
+  {% for c in categories %}<span class="badge {% if not c.is_active %}grey{% endif %}" style="margin:0 .25rem .35rem 0">{% if perms.finance.change_expensecategory %}<a href="{% url 'finance:category_edit' c.pk %}">{{ c }}</a>{% else %}{{ c }}{% endif %}</span>{% endfor %}
+</div>
+</div>
+</div>
+{% endblock %}

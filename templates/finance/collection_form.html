@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Record service collection{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Record service collection</h1><p class="muted">Enter the counted totals for each kind of offering from one service.</p></div></div>
+<form method="post" class="stack">{% csrf_token %}
+  <div class="card"><h2>Service</h2>
+    {{ header.non_field_errors }}
+    <div class="form-grid">{% for field in header %}{% include "_field.html" %}{% endfor %}</div>
+  </div>
+  <div class="card"><h2>Amounts</h2>
+    {{ formset.management_form }}{{ formset.non_form_errors }}
+    <div class="table-wrap"><table><thead><tr><th>Income type</th><th>Amount</th><th>Note</th></tr></thead><tbody>
+    {% for f in formset %}<tr><td>{{ f.income_type }}{{ f.non_field_errors }}</td><td>{{ f.amount }}{{ f.amount.errors }}</td><td>{{ f.description }}</td></tr>{% endfor %}
+    </tbody></table></div>
+    <p class="small muted">Tithes are recorded per member under <a href="{% url 'finance:income_add' %}">Record tithe / giving</a>.</p>
+  </div>
+  <div class="actions"><button class="btn" type="submit">Save collection</button><a class="btn secondary" href="{% url 'finance:income_list' %}">Cancel</a></div>
+</form>
+{% endblock %}

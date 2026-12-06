@@ -1,0 +1,53 @@
+{% extends "base.html" %}{% load church_tags %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Welcome, {{ user.first_name|default:user.username }}</h1><p class="muted">{{ today|date:"l, j F Y" }}</p></div>
+  <div class="actions">
+    {% if perms.finance.add_incomeentry %}<a class="btn gold" href="{% url 'finance:collection_add' %}">Record collection</a>
+    <a class="btn secondary" href="{% url 'finance:income_add' %}">Record tithe / giving</a>{% endif %}
+    {% if perms.attendance.add_meeting %}<a class="btn secondary" href="{% url 'attendance:meeting_add' %}">New service</a>{% endif %}
+    {% if perms.members.add_member %}<a class="btn secondary" href="{% url 'members:member_add' %}">Add member</a>{% endif %}
+  </div>
+</div>
+
+<div class="grid grid-4" style="margin-bottom:1.25rem">
+  {% if member_total is not None %}
+  <div class="stat"><div class="label">Active members</div><div class="value">{{ member_total }}</div><div class="note">{{ new_this_month }} added this month</div></div>
+  {% endif %}
+  {% if last_service %}
+  <div class="stat"><div class="label">Last Sunday attendance</div><div class="value">{{ last_service_total }}</div><div class="note">{{ last_service.date|date:"j M Y" }}</div></div>
+  {% endif %}
+  {% if income_month is not None %}
+  <div class="stat"><div class="label">Income this month</div><div class="value">{{ income_month|money }}</div><div class="note">{{ income_week|money }} this week</div></div>
+  <div class="stat"><div class="label">Spent this month</div><div class="value">{{ expense_month|money }}</div>
+    <div class="note">{% if pending_expenses %}<a href="{% url 'finance:expense_list' %}?status=pending">{{ pending_expenses }} awaiting approval</a>{% else %}Nothing awaiting approval{% endif %}</div></div>
+  {% endif %}
+</div>
+
+<div class="grid grid-3">
+  {% if by_group %}
+  <div class="card"><h2>Membership by group</h2>
+    {% for name, count in by_group.items %}
+    <div class="bar-row"><span>{{ name }}</span><div class="bar-track"><div class="bar" style="width:{% widthratio count member_total|default:1 100 %}%"></div></div><span class="num">{{ count }}</span></div>
+    {% endfor %}
+    <p class="small muted">Youth are also counted under Men or Women.</p>
+  </div>
+  {% endif %}
+  {% if income_by_type is not None %}
+  <div class="card"><h2>Income this month by type</h2>
+    {% for row in income_by_type %}
+    <div class="bar-row"><span>{{ row.income_type__name }}</span><div class="bar-track"><div class="bar" style="width:{% widthratio row.total income_month 100 %}%;background:var(--gold)"></div></div><span class="num small">{{ row.total|floatformat:0 }}</span></div>
+    {% empty %}<p class="muted">No income recorded yet this month.</p>{% endfor %}
+  </div>
+  {% endif %}
+  {% if birthdays is not None %}
+  <div class="card"><h2>Birthdays this week</h2>
+    {% for d, m in birthdays %}
+      <div style="display:flex;justify-content:space-between;padding:.3rem 0;border-bottom:1px solid var(--line)"><a href="{{ m.get_absolute_url }}">{{ m }}</a><span class="muted small">{{ d|date:"D j M" }}</span></div>
+    {% empty %}<p class="muted">No birthdays in the next 7 days.</p>{% endfor %}
+    {% if new_visitors %}<p style="margin-top:1rem"><a href="{% url 'attendance:visitor_list' %}?status=new">{{ new_visitors }} visitor{{ new_visitors|pluralize }} waiting for follow-up</a></p>{% endif %}
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

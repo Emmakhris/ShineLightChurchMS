@@ -1,0 +1,39 @@
+# Self-hosted setup: PostgreSQL + the Django app + Nginx in front.
+# Usage: copy .env.example to .env, set the values, then run:  docker compose up -d --build
+services:
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_NAME}
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+  web:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DB_HOST: db
+      DJANGO_SSL_REDIRECT: ${DJANGO_SSL_REDIRECT:-False}
+    volumes:
+      - media:/app/media
+    depends_on:
+      - db
+
+  nginx:
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+    volumes:
+      - ./deploy/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - media:/app/media:ro
+    depends_on:
+      - web
+
+volumes:
+  pgdata:
+  media:

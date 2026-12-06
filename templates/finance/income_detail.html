@@ -1,0 +1,31 @@
+{% extends "base.html" %}{% load church_tags %}
+{% block title %}Receipt {{ object.receipt_no }}{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Receipt {{ object.receipt_no }}</h1>
+  <p class="muted">{{ object.date|date:"l j F Y" }} {% if object.is_reversed %}<span class="badge bad">Reversed</span>{% else %}<span class="badge good">Valid</span>{% endif %}</p></div>
+<div class="actions"><button class="btn secondary" onclick="window.print()">Print receipt</button></div></div>
+<div class="grid grid-2">
+<div class="card">
+  <dl class="facts">
+    <dt>Amount</dt><dd><strong style="font-size:1.3rem">{{ object.amount|money }}</strong></dd>
+    <dt>Type</dt><dd>{{ object.income_type }}</dd>
+    <dt>Fund</dt><dd>{{ object.fund }}</dd>
+    {% if object.occasion %}<dt>Occasion</dt><dd>{{ object.occasion }}</dd>{% endif %}
+    <dt>Given by</dt><dd>{% if can_see_giving or not object.member %}{% if object.member %}<a href="{{ object.member.get_absolute_url }}">{{ object.giver }}</a>{% else %}{{ object.giver }}{% endif %}{% else %}Member{% endif %}</dd>
+    {% if object.meeting %}<dt>Service</dt><dd><a href="{{ object.meeting.get_absolute_url }}">{{ object.meeting }}</a></dd>{% endif %}
+    <dt>Method</dt><dd>{{ object.get_payment_method_display }}{% if object.reference %} · {{ object.reference }}{% endif %}</dd>
+    <dt>Received into</dt><dd>{{ object.account }}</dd>
+    {% if object.counted_by %}<dt>Counted by</dt><dd>{{ object.counted_by }}, verified by {{ object.verified_by }}</dd>{% endif %}
+    {% if object.description %}<dt>Note</dt><dd>{{ object.description }}</dd>{% endif %}
+    <dt>Recorded by</dt><dd>{{ object.created_by|default:"—" }} on {{ object.created_at|date:"j M Y H:i" }}</dd>
+    {% if object.is_reversed %}<dt>Reversed</dt><dd>{{ object.reversed_at|date:"j M Y H:i" }} by {{ object.reversed_by }}: {{ object.reversal_reason }}</dd>{% endif %}
+  </dl>
+</div>
+{% if perms.finance.reverse_incomeentry and not object.is_reversed %}
+<div class="card no-print"><h2>Reverse this entry</h2>
+  <p class="small muted">Income is never deleted. If this entry is wrong, reverse it with a reason and record it again correctly.</p>
+  <form method="post" action="{% url 'finance:income_reverse' object.pk %}" class="stack">{% csrf_token %}{{ reverse_form.reason }}
+  <div style="margin-top:.75rem"><button class="btn danger" type="submit">Reverse entry</button></div></form>
+</div>{% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,11 @@
+{% extends "base.html" %}{% load church_tags %}
+{% block title %}Tithe report{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Tithe report</h1><p class="muted">{{ start|date:"j M Y" }} to {{ end|date:"j M Y" }} · {{ rows|length }} tithers · {{ not_paid }} members with no tithe recorded</p></div>
+<div class="actions"><a class="btn secondary" href="?{{ request.GET.urlencode }}&export=xlsx">Export to Excel</a><button class="btn secondary" onclick="window.print()">Print / PDF</button></div></div>
+{% include "finance/_period.html" %}
+<div class="table-wrap" style="max-width:800px"><table><thead><tr><th>Member ID</th><th>Name</th><th class="num">Total tithe</th></tr></thead><tbody>
+{% for r in rows %}<tr><td class="small">{{ r.member__member_no }}</td><td><a href="{% url 'finance:giving_statement' r.member_id %}">{{ r.member__first_name }} {{ r.member__last_name }}</a></td><td class="num">{{ r.total|money }}</td></tr>
+{% empty %}<tr><td colspan="3" class="muted">No tithes in this period.</td></tr>{% endfor %}
+</tbody><tfoot><tr><td colspan="2">Total</td><td class="num">{{ total|money }}</td></tr></tfoot></table></div>
+{% endblock %}

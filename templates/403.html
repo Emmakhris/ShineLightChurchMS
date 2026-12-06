@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block title %}Not allowed{% endblock %}
+{% block content %}
+<div class="card"><h1>You don't have access to this page</h1>
+<p class="muted">Your role does not include this area. Ask the church administrator if you need access.</p>
+<a class="btn" href="{% url 'core:dashboard' %}">Back to dashboard</a></div>
+{% endblock %}

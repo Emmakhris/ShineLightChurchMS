@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Attendance report{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Attendance report</h1><p class="muted">Sunday attendance over the last {{ weeks }} weeks. Average: <strong>{{ average }}</strong>.</p></div>
+<div class="actions"><button class="btn secondary" onclick="window.print()">Print</button></div></div>
+<form class="filters" method="get">
+  <div><label>Weeks to show</label><select name="weeks">
+    <option value="4" {% if weeks == 4 %}selected{% endif %}>4</option><option value="12" {% if weeks == 12 %}selected{% endif %}>12</option>
+    <option value="26" {% if weeks == 26 %}selected{% endif %}>26</option><option value="52" {% if weeks == 52 %}selected{% endif %}>52</option></select></div>
+  <div><label>Absent for at least</label><select name="absent_weeks">
+    <option value="2" {% if absent_weeks == 2 %}selected{% endif %}>2 weeks</option><option value="3" {% if absent_weeks == 3 %}selected{% endif %}>3 weeks</option>
+    <option value="4" {% if absent_weeks == 4 %}selected{% endif %}>4 weeks</option><option value="8" {% if absent_weeks == 8 %}selected{% endif %}>8 weeks</option></select></div>
+  <div><button class="btn secondary">Update</button></div>
+</form>
+<div class="grid grid-2">
+<div class="card"><h2>Sunday attendance by week</h2>
+  {% for r in rows %}<div class="bar-row"><span>{{ r.date|date:"j M" }}</span><div class="bar-track"><div class="bar" style="width:{% widthratio r.total max_total 100 %}%"></div></div><span class="num">{{ r.total }}</span></div>
+  {% empty %}<p class="muted">No Sunday services recorded in this period.</p>{% endfor %}
+  {% if rows %}<div class="table-wrap" style="margin-top:1rem"><table><thead><tr><th>Date</th><th class="num">Men</th><th class="num">Women</th><th class="num">Children</th><th class="num">Visitors</th><th class="num">Total</th></tr></thead><tbody>
+  {% for r in rows %}<tr><td>{{ r.date|date:"j M Y" }}</td><td class="num">{{ r.men }}</td><td class="num">{{ r.women }}</td><td class="num">{{ r.children }}</td><td class="num">{{ r.visitors }}</td><td class="num"><strong>{{ r.total }}</strong></td></tr>{% endfor %}
+  </tbody></table></div>{% endif %}
+</div>
+<div class="card"><h2>Members absent {{ absent_weeks }}+ weeks</h2>
+  <p class="small muted">Members who have been marked present before but not in the last {{ absent_weeks }} weeks. Good for follow-up calls.</p>
+  {% for m in absentees %}<div style="display:flex;justify-content:space-between;padding:.3rem 0;border-bottom:1px solid var(--line)"><a href="{{ m.get_absolute_url }}">{{ m }}</a><span class="muted small">{{ m.phone }}</span></div>
+  {% empty %}<p class="muted">No one to follow up.</p>{% endfor %}
+</div>
+</div>
+{% endblock %}

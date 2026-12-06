@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}{% if object %}Edit {{ object }}{% else %}Add member{% endif %}{% endblock %}
+{% block content %}
+<div class="page-head"><h1>{% if object %}Edit {{ object }}{% else %}Add member{% endif %}</h1></div>
+<form method="post" enctype="multipart/form-data" class="stack">{% csrf_token %}
+{{ form.non_field_errors }}
+<div class="card"><h2>Personal details</h2><div class="form-grid">
+  {% for field in form %}{% if field.name in "title first_name middle_name last_name gender date_of_birth marital_status occupation hometown photo" %}{% include "_field.html" %}{% endif %}{% endfor %}
+</div></div>
+<div class="card"><h2>Contact</h2><div class="form-grid">
+  {% for field in form %}{% if field.name in "phone alt_phone email address digital_address emergency_contact_name emergency_contact_phone household household_role" %}{% include "_field.html" %}{% endif %}{% endfor %}
+</div></div>
+<div class="card"><h2>Church life</h2><div class="form-grid">
+  {% for field in form %}{% if field.name in "status date_joined baptism_date confirmation_date groups notes" %}{% include "_field.html" %}{% endif %}{% endfor %}
+</div></div>
+<div class="card"><h2>Consent</h2>
+  <p class="small muted">{{ church.privacy_notice }}</p>
+  <div class="form-grid">{% for field in form %}{% if field.name in "consent_given sms_opt_in" %}{% include "_field.html" %}{% endif %}{% endfor %}</div>
+</div>
+<div class="actions"><button class="btn" type="submit">Save member</button><a class="btn secondary" href="javascript:history.back()">Cancel</a></div>
+</form>
+{% endblock %}

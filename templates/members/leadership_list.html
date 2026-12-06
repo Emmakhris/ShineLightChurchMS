@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Leadership{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Leadership</h1><p class="muted">{% if request.GET.show == 'all' %}All positions, past and present.{% else %}Current church and group leaders. <a href="?show=all">Show past leaders too</a>{% endif %}</p></div>
+<div class="actions">
+  {% if perms.members.add_position %}<a class="btn secondary" href="{% url 'members:position_add' %}">Add a position</a>{% endif %}
+  {% if perms.members.add_leadershipassignment %}<a class="btn" href="{% url 'members:leadership_add' %}">Assign position</a>{% endif %}
+</div></div>
+<div class="table-wrap"><table><thead><tr><th>Position</th><th>Group</th><th>Name</th><th>From</th><th>To</th><th></th></tr></thead><tbody>
+{% for a in object_list %}<tr><td><strong>{{ a.position }}</strong></td><td>{{ a.group|default:"Church-wide" }}</td><td><a href="{{ a.member.get_absolute_url }}">{{ a.member }}</a></td>
+<td>{{ a.start_date|date:"j M Y" }}</td><td>{{ a.end_date|date:"j M Y"|default:"Present" }}</td>
+<td>{% if perms.members.change_leadershipassignment %}<a href="{% url 'members:leadership_edit' a.pk %}">Edit</a>{% endif %}</td></tr>
+{% empty %}<tr><td colspan="6" class="muted">No leaders assigned yet.</td></tr>{% endfor %}</tbody></table></div>
+{% endblock %}

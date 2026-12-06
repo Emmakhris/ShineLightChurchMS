@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}{{ object }}{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>{{ object }}</h1><p class="muted">{{ object.get_group_type_display }}{% if object.meeting_day %} · meets {{ object.meeting_day }}{% endif %} · {{ memberships|length }} members</p></div>
+<div class="actions">
+  {% if perms.attendance.add_meeting %}<a class="btn gold" href="{% url 'attendance:meeting_add' %}?group={{ object.pk }}">Take attendance</a>{% endif %}
+  {% if perms.members.change_group %}<a class="btn secondary" href="{% url 'members:group_edit' object.pk %}">Edit group</a>{% endif %}
+</div></div>
+{% if object.description %}<p>{{ object.description }}</p>{% endif %}
+<div class="grid grid-2">
+<div class="card"><h2>Leaders</h2>
+  {% for l in leaders %}<div style="padding:.3rem 0;border-bottom:1px solid var(--line)"><strong>{{ l.position }}</strong>: <a href="{{ l.member.get_absolute_url }}">{{ l.member }}</a> <span class="muted small">since {{ l.start_date|date:"M Y" }}</span></div>
+  {% empty %}<p class="muted">No leaders assigned.</p>{% endfor %}
+  {% if perms.members.add_leadershipassignment %}<p><a href="{% url 'members:leadership_add' %}?group={{ object.pk }}">Assign a leader</a></p>{% endif %}
+</div>
+<div class="card"><h2>Add a member</h2>
+  {% if perms.members.add_groupmembership %}
+  <form method="post" action="{% url 'members:group_member_add' object.pk %}" style="display:flex;gap:.5rem">{% csrf_token %}{{ add_form.member }}<button class="btn" type="submit">Add</button></form>
+  {% else %}<p class="muted">You can view this group's members.</p>{% endif %}
+</div>
+</div>
+<div class="table-wrap"><table><thead><tr><th>Name</th><th>Gender</th><th>Age group</th><th>Phone</th><th>Joined group</th><th></th></tr></thead><tbody>
+{% for gm in memberships %}<tr><td><a href="{{ gm.member.get_absolute_url }}">{{ gm.member }}</a></td><td>{{ gm.member.get_gender_display }}</td><td>{{ gm.member.age_group }}</td><td>{{ gm.member.phone }}</td><td>{{ gm.joined_on|date:"j M Y" }}</td>
+<td>{% if perms.members.delete_groupmembership %}<form method="post" action="{% url 'members:group_member_remove' object.pk gm.member.pk %}">{% csrf_token %}<button class="linkbtn small" type="submit">Remove</button></form>{% endif %}</td></tr>
+{% empty %}<tr><td colspan="6" class="muted">No members yet.</td></tr>{% endfor %}</tbody></table></div>
+{% endblock %}

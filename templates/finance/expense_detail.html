@@ -1,0 +1,49 @@
+{% extends "base.html" %}{% load church_tags %}
+{% block title %}Voucher {{ object.voucher_no }}{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Payment voucher {{ object.voucher_no }}</h1>
+  <p class="muted">{{ object.date|date:"j F Y" }} · <span class="badge {% if object.status == 'paid' %}good{% elif object.status == 'rejected' or object.status == 'cancelled' %}grey{% else %}warn{% endif %}">{{ object.get_status_display }}</span></p></div>
+<div class="actions">
+  <button class="btn secondary" onclick="window.print()">Print voucher</button>
+  {% if object.status == 'pending' and perms.finance.change_expense %}<a class="btn secondary" href="{% url 'finance:expense_edit' object.pk %}">Edit</a>{% endif %}
+</div></div>
+<div class="grid grid-2">
+<div class="card">
+  <dl class="facts">
+    <dt>Amount</dt><dd><strong style="font-size:1.3rem">{{ object.amount|money }}</strong></dd>
+    <dt>Payee</dt><dd>{{ object.payee }}</dd>
+    <dt>Purpose</dt><dd>{{ object.description }}</dd>
+    <dt>Category</dt><dd>{{ object.category }}</dd>
+    <dt>Paid from fund</dt><dd>{{ object.fund }}</dd>
+    {% if object.attachment %}<dt>Attachment</dt><dd><a href="{{ object.attachment.url }}" target="_blank">View document</a></dd>{% endif %}
+    <dt>Requested by</dt><dd>{{ object.created_by|default:"—" }} on {{ object.created_at|date:"j M Y" }}</dd>
+    <dt>Finance approval</dt><dd>{% if object.finance_approved_by %}{{ object.finance_approved_by }}, {{ object.finance_approved_at|date:"j M Y H:i" }}{% else %}<span class="muted">Not yet</span>{% endif %}</dd>
+    {% if object.needs_pastor_approval or object.pastor_approved_by %}<dt>Head pastor approval</dt><dd>{% if object.pastor_approved_by %}{{ object.pastor_approved_by }}, {{ object.pastor_approved_at|date:"j M Y H:i" }}{% else %}<span class="muted">Needed (above {{ church.expense_approval_limit|money }})</span>{% endif %}</dd>{% endif %}
+    {% if object.status == 'rejected' %}<dt>Rejected</dt><dd>By {{ object.rejected_by }}: {{ object.rejection_reason }}</dd>{% endif %}
+    {% if object.status == 'paid' %}<dt>Paid</dt><dd>{{ object.paid_on|date:"j M Y" }} from {{ object.paid_from }} by {{ object.paid_by }}{% if object.payment_reference %} · ref {{ object.payment_reference }}{% endif %}</dd>{% endif %}
+  </dl>
+</div>
+<div class="no-print">
+  {% if can_approve %}
+  <div class="card"><h2>Approve or reject</h2>
+    <form method="post" action="{% url 'finance:expense_action' object.pk 'approve' %}" style="margin-bottom:1rem">{% csrf_token %}<button class="btn" type="submit">Approve</button></form>
+    <form method="post" action="{% url 'finance:expense_action' object.pk 'reject' %}" class="stack">{% csrf_token %}
+      <label for="id_reason">Reason for rejecting</label>{{ reject_form.reason }}
+      <div style="margin-top:.5rem"><button class="btn danger" type="submit">Reject</button></div></form>
+  </div>
+  {% elif object.is_open %}
+  <div class="card"><h2>Waiting for approval</h2><p class="muted">{% if object.created_by == user %}You requested this payment, so someone else must approve it.{% else %}Another approver needs to act on this voucher.{% endif %}</p></div>
+  {% endif %}
+  {% if can_pay %}
+  <div class="card"><h2>Record payment</h2>
+    <form method="post" action="{% url 'finance:expense_action' object.pk 'pay' %}" class="stack">{% csrf_token %}
+      <div class="form-grid">{% for field in pay_form %}{% include "_field.html" %}{% endfor %}</div>
+      <button class="btn gold" type="submit">Mark as paid</button></form>
+  </div>
+  {% endif %}
+  {% if can_cancel %}
+  <div class="card"><form method="post" action="{% url 'finance:expense_action' object.pk 'cancel' %}">{% csrf_token %}<button class="btn danger small" type="submit">Cancel this request</button></form></div>
+  {% endif %}
+</div>
+</div>
+{% endblock %}

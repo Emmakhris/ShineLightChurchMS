@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Households{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Households</h1><p class="muted">Families who worship together.</p></div>
+<div class="actions">{% if perms.members.add_household %}<a class="btn" href="{% url 'members:household_add' %}">Add household</a>{% endif %}</div></div>
+<form class="filters" method="get"><div style="min-width:240px"><label>Search</label><input type="search" name="q" value="{{ request.GET.q }}"></div><div><button class="btn secondary">Search</button></div></form>
+<div class="table-wrap"><table><thead><tr><th>Household</th><th>Phone</th><th>Address</th><th class="num">People</th></tr></thead><tbody>
+{% for h in object_list %}<tr><td><a href="{{ h.get_absolute_url }}">{{ h }}</a></td><td>{{ h.phone }}</td><td>{{ h.address }}</td><td class="num">{{ h.size }}</td></tr>
+{% empty %}<tr><td colspan="4" class="muted">No households yet.</td></tr>{% endfor %}</tbody></table></div>
+{% include "_pagination.html" %}
+{% endblock %}

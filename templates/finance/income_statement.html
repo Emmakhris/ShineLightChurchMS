@@ -1,0 +1,23 @@
+{% extends "base.html" %}{% load church_tags %}
+{% block title %}Income and expenditure{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Income and expenditure</h1><p class="muted">{{ church.church_name }} · {{ start|date:"j M Y" }} to {{ end|date:"j M Y" }}</p></div>
+<div class="actions"><button class="btn secondary" onclick="window.print()">Print / PDF</button></div></div>
+{% include "finance/_period.html" %}
+<div class="grid grid-3" style="margin-bottom:1.25rem">
+  <div class="stat"><div class="label">Total income</div><div class="value">{{ total_in|money }}</div></div>
+  <div class="stat"><div class="label">Total expenditure</div><div class="value">{{ total_out|money }}</div></div>
+  <div class="stat"><div class="label">{% if net >= 0 %}Surplus{% else %}Deficit{% endif %}</div><div class="value" style="color:{% if net >= 0 %}var(--good){% else %}var(--bad){% endif %}">{{ net|money }}</div></div>
+</div>
+<div class="grid grid-2">
+<div class="table-wrap"><table><thead><tr><th>Income</th><th class="num">Amount</th></tr></thead><tbody>
+{% for r in income %}<tr><td>{{ r.income_type__name }}</td><td class="num">{{ r.total|money }}</td></tr>{% empty %}<tr><td colspan="2" class="muted">No income.</td></tr>{% endfor %}
+</tbody><tfoot><tr><td>Total income</td><td class="num">{{ total_in|money }}</td></tr></tfoot></table></div>
+<div class="table-wrap"><table><thead><tr><th>Expenditure</th><th class="num">Amount</th></tr></thead><tbody>
+{% for r in expenses %}<tr><td>{{ r.category__name }}</td><td class="num">{{ r.total|money }}</td></tr>{% empty %}<tr><td colspan="2" class="muted">No payments.</td></tr>{% endfor %}
+</tbody><tfoot><tr><td>Total expenditure</td><td class="num">{{ total_out|money }}</td></tr></tfoot></table></div>
+</div>
+{% if by_occasion %}<div class="card" style="margin-top:1.25rem"><h2>Special occasions in this period</h2><table><tbody>
+{% for r in by_occasion %}<tr><td>{{ r.occasion__name }} {{ r.occasion__year|default:"" }}</td><td class="num">{{ r.total|money }}</td></tr>{% endfor %}</tbody></table></div>{% endif %}
+<p class="small muted">Expenditure counts vouchers paid in the period. Reversed income is excluded.</p>
+{% endblock %}

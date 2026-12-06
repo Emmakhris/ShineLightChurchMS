@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Record giving{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Record tithe or giving</h1><p class="muted">For one person's tithe, pledge payment or special gift. Use <a href="{% url 'finance:collection_add' %}">service collection</a> for offering bowl totals.</p></div></div>
+<div class="card" style="max-width:900px"><form method="post" class="stack">{% csrf_token %}
+  {{ form.non_field_errors }}
+  <div class="form-grid">{% for field in form %}{% include "_field.html" %}{% endfor %}</div>
+  <div class="actions"><button class="btn" type="submit">Save</button><button class="btn gold" type="submit" name="add_another" value="1">Save and record another</button>
+  <a class="btn secondary" href="{% url 'finance:income_list' %}">Cancel</a></div>
+</form></div>
+{% endblock %}

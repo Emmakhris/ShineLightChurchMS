@@ -1,0 +1,77 @@
+"""Role definitions. Each role is a Django group; `setup_church` creates them.
+
+Permissions are "app_label.codename". "*.app" means every model permission in that app.
+"""
+
+ROLES = {
+    "Head pastor": [
+        "*.members",
+        "*.attendance",
+        "finance.view_*",
+        "finance.approve_expense",
+        "finance.approve_large_expense",
+        "finance.view_giving",
+        "core.view_audit_trail",
+    ],
+    "Church administrator": [
+        "*.members",
+        "*.attendance",
+        "accounts.view_user",
+    ],
+    "Treasurer": [
+        "members.view_member",
+        "members.view_household",
+        "members.view_group",
+        "finance.view_*",
+        "finance.add_incomeentry",
+        "finance.reverse_incomeentry",
+        "finance.add_expense",
+        "finance.change_expense",
+        "finance.pay_expense",
+        "finance.add_fund",
+        "finance.change_fund",
+        "finance.add_incometype",
+        "finance.change_incometype",
+        "finance.add_occasion",
+        "finance.change_occasion",
+        "finance.add_expensecategory",
+        "finance.change_expensecategory",
+        "finance.add_paymentaccount",
+        "finance.change_paymentaccount",
+        "finance.view_giving",
+        "attendance.view_meeting",
+    ],
+    "Finance approver": [
+        "members.view_member",
+        "finance.view_*",
+        "finance.approve_expense",
+        "finance.view_giving",
+    ],
+    "Welfare officer": [
+        "members.view_member",
+        "members.view_group",
+        "finance.view_incomeentry",
+        "finance.add_incomeentry",
+    ],
+    "Group leader": [
+        "members.view_member",
+        "members.change_member",
+        "members.view_group",
+        "attendance.view_meeting",
+        "attendance.add_meeting",
+        "attendance.change_meeting",
+        "attendance.add_attendancerecord",
+        "attendance.change_attendancerecord",
+        "accounts.scope_to_own_groups",
+    ],
+    "Usher": [
+        "members.view_member",
+        "attendance.view_meeting",
+        "attendance.add_meeting",
+        "attendance.change_meeting",
+        "attendance.add_headcount",
+        "attendance.change_headcount",
+        "attendance.add_visitor",
+        "attendance.view_visitor",
+    ],
+}

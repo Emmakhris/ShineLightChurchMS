@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Services and meetings{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Services and meetings</h1><p class="muted">Record a headcount for big services, or tick names for groups.</p></div>
+<div class="actions">{% if perms.attendance.add_meeting %}<a class="btn" href="{% url 'attendance:meeting_add' %}">New service or meeting</a>{% endif %}</div></div>
+<form class="filters" method="get">
+  <div><label>Type</label><select name="type"><option value="">All</option>{% for v, l in types %}<option value="{{ v }}" {% if request.GET.type == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+  <div><label>From</label><input type="date" name="start" value="{{ request.GET.start }}"></div>
+  <div><label>To</label><input type="date" name="end" value="{{ request.GET.end }}"></div>
+  <div><button class="btn secondary" type="submit">Filter</button></div>
+</form>
+<div class="table-wrap"><table><thead><tr><th>Date</th><th>Service / meeting</th><th>Type</th><th>Group</th><th class="num">Headcount</th><th class="num">Names marked</th></tr></thead><tbody>
+{% for m in object_list %}<tr><td>{{ m.date|date:"D j M Y" }}</td><td><a href="{{ m.get_absolute_url }}"><strong>{{ m.title }}</strong></a></td><td>{{ m.get_meeting_type_display }}</td><td>{{ m.group|default:"—" }}</td>
+<td class="num">{% if m.headcount %}{{ m.headcount.total }}{% else %}—{% endif %}</td><td class="num">{{ m.present }}</td></tr>
+{% empty %}<tr><td colspan="6" class="muted">No services recorded yet.</td></tr>{% endfor %}</tbody></table></div>
+{% include "_pagination.html" %}
+{% endblock %}

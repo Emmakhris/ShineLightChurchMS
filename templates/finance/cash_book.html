@@ -1,0 +1,15 @@
+{% extends "base.html" %}{% load church_tags %}
+{% block title %}Cash book{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Cash book: {{ account }}</h1><p class="muted">{{ start|date:"j M Y" }} to {{ end|date:"j M Y" }}</p></div>
+<div class="actions"><button class="btn secondary" onclick="window.print()">Print / PDF</button></div></div>
+<form class="filters" method="get">
+  <div><label>Account</label><select name="account">{% for a in accounts %}<option value="{{ a.pk }}" {% if a == account %}selected{% endif %}>{{ a }}</option>{% endfor %}</select></div>
+  {% for field in form %}<div><label>{{ field.label }}</label>{{ field }}</div>{% endfor %}
+  <div><button class="btn secondary">Show</button></div>
+</form>
+<div class="table-wrap"><table><thead><tr><th>Date</th><th>Ref</th><th>Details</th><th class="num">Money in</th><th class="num">Money out</th><th class="num">Balance</th></tr></thead><tbody>
+<tr><td colspan="5"><em>Opening balance</em></td><td class="num">{{ opening|money }}</td></tr>
+{% for l in lines %}<tr><td>{{ l.date|date:"j M Y" }}</td><td class="small">{{ l.ref }}</td><td>{{ l.desc }}</td><td class="num">{% if l.in %}{{ l.in|money }}{% endif %}</td><td class="num">{% if l.out %}{{ l.out|money }}{% endif %}</td><td class="num">{{ l.balance|money }}</td></tr>{% endfor %}
+</tbody><tfoot><tr><td colspan="5">Closing balance</td><td class="num">{{ closing|money }}</td></tr></tfoot></table></div>
+{% endblock %}

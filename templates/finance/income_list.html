@@ -1,0 +1,25 @@
+{% extends "base.html" %}{% load church_tags %}
+{% block title %}Income{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Income</h1><p class="muted">Total shown: <strong>{{ total|money }}</strong></p></div>
+<div class="actions">
+  <a class="btn secondary" href="{% url 'finance:income_export' %}?{{ request.GET.urlencode }}">Export to Excel</a>
+  {% if perms.finance.add_incomeentry %}<a class="btn secondary" href="{% url 'finance:income_add' %}">Record tithe / giving</a>
+  <a class="btn gold" href="{% url 'finance:collection_add' %}">Record service collection</a>{% endif %}
+</div></div>
+<form class="filters" method="get">
+  <div style="min-width:200px"><label>Search</label><input type="search" name="q" value="{{ request.GET.q }}" placeholder="Receipt, name or reference"></div>
+  <div><label>Type</label><select name="type"><option value="">All</option>{% for t in types %}<option value="{{ t.pk }}" {% if request.GET.type == t.pk|stringformat:"s" %}selected{% endif %}>{{ t }}</option>{% endfor %}</select></div>
+  <div><label>Fund</label><select name="fund"><option value="">All</option>{% for f in funds %}<option value="{{ f.pk }}" {% if request.GET.fund == f.pk|stringformat:"s" %}selected{% endif %}>{{ f }}</option>{% endfor %}</select></div>
+  <div><label>Occasion</label><select name="occasion"><option value="">All</option>{% for o in occasions %}<option value="{{ o.pk }}" {% if request.GET.occasion == o.pk|stringformat:"s" %}selected{% endif %}>{{ o }}</option>{% endfor %}</select></div>
+  <div><label>From</label><input type="date" name="start" value="{{ request.GET.start }}"></div>
+  <div><label>To</label><input type="date" name="end" value="{{ request.GET.end }}"></div>
+  <div><label class="check-inline"><input type="checkbox" name="show" value="reversed" {% if request.GET.show == 'reversed' %}checked{% endif %}> Include reversed</label></div>
+  <div><button class="btn secondary">Filter</button></div>
+</form>
+<div class="table-wrap"><table><thead><tr><th>Receipt</th><th>Date</th><th>Type</th><th>Occasion</th><th>Given by</th><th>Method</th><th class="num">Amount</th></tr></thead><tbody>
+{% for e in object_list %}<tr class="{% if e.is_reversed %}reversed{% endif %}"><td><a href="{{ e.get_absolute_url }}">{{ e.receipt_no }}</a></td><td>{{ e.date|date:"j M Y" }}</td><td>{{ e.income_type }}<div class="small muted">{{ e.fund }}</div></td><td>{{ e.occasion|default:"" }}</td>
+<td>{% if can_see_giving or not e.member %}{{ e.giver }}{% else %}<span class="muted">Member</span>{% endif %}</td><td>{{ e.get_payment_method_display }}</td><td class="num">{{ e.amount|money }}</td></tr>
+{% empty %}<tr><td colspan="7" class="muted">No income found.</td></tr>{% endfor %}</tbody></table></div>
+{% include "_pagination.html" %}
+{% endblock %}

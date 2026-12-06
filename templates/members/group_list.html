@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Groups and fellowships{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Groups and fellowships</h1><p class="muted">Fellowships, ministries, departments, cells and committees.</p></div>
+<div class="actions">{% if perms.members.add_group %}<a class="btn" href="{% url 'members:group_add' %}">Add group</a>{% endif %}</div></div>
+<div class="grid grid-3">
+{% for g in object_list %}
+<a class="card" href="{{ g.get_absolute_url }}" style="text-decoration:none;color:inherit">
+  <div style="display:flex;justify-content:space-between"><h3 style="color:var(--blue-dark)">{{ g }}</h3><span class="badge">{{ g.get_group_type_display }}</span></div>
+  <div class="muted small">{{ g.size }} member{{ g.size|pluralize }}{% if g.meeting_day %} · meets {{ g.meeting_day }}{% endif %}</div>
+  {% if not g.is_active %}<span class="badge grey">Inactive</span>{% endif %}
+</a>
+{% empty %}<p class="muted">No groups yet.</p>{% endfor %}
+</div>
+{% endblock %}

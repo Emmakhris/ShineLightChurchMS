@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Users and roles{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Users and roles</h1><p class="muted">People who can sign in, and what their role lets them do.</p></div>
+<div class="actions"><a class="btn" href="{% url 'accounts:user_add' %}">Add user</a></div></div>
+<div class="table-wrap"><table>
+<thead><tr><th>Name</th><th>Username</th><th>Roles</th><th>Linked member</th><th>Status</th><th></th></tr></thead>
+<tbody>{% for u in object_list %}
+<tr><td>{{ u }}</td><td>{{ u.username }}</td><td>{% for r in u.role_names %}<span class="badge">{{ r }}</span> {% empty %}<span class="muted">None</span>{% endfor %}</td>
+<td>{% if u.member %}<a href="{{ u.member.get_absolute_url }}">{{ u.member }}</a>{% else %}<span class="muted">—</span>{% endif %}</td>
+<td>{% if u.is_active %}<span class="badge good">Active</span>{% else %}<span class="badge grey">Disabled</span>{% endif %}</td>
+<td><a href="{% url 'accounts:user_edit' u.pk %}">Edit</a></td></tr>
+{% endfor %}</tbody></table></div>
+{% endblock %}

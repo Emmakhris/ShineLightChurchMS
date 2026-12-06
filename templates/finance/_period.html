@@ -1,0 +1,5 @@
+<form class="filters" method="get">
+  {% for field in form %}<div><label>{{ field.label }}</label>{{ field }}</div>{% endfor %}
+  {% block extra %}{% endblock %}
+  <div><button class="btn secondary">Show</button></div>
+</form>

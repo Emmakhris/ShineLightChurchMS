@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Audit trail{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Audit trail</h1><p class="muted">Every record created, changed or reversed, with who did it and when.</p></div></div>
+<form class="filters" method="get">
+  <div><label>Search</label><input type="search" name="q" value="{{ request.GET.q }}" placeholder="Record or username"></div>
+  <div><label>Area</label><select name="model"><option value="">All</option>
+    <option value="members" {% if request.GET.model == 'members' %}selected{% endif %}>Members</option>
+    <option value="attendance" {% if request.GET.model == 'attendance' %}selected{% endif %}>Attendance</option>
+    <option value="finance" {% if request.GET.model == 'finance' %}selected{% endif %}>Finance</option>
+    <option value="accounts" {% if request.GET.model == 'accounts' %}selected{% endif %}>Users</option>
+  </select></div>
+  <div><button class="btn secondary" type="submit">Filter</button></div>
+</form>
+<div class="table-wrap"><table>
+<thead><tr><th>When</th><th>Who</th><th>Action</th><th>Record</th><th>Details</th></tr></thead>
+<tbody>{% for a in object_list %}
+<tr><td class="small">{{ a.timestamp|date:"j M Y H:i" }}</td><td>{{ a.user|default:"System" }}</td>
+<td><span class="badge {% if a.action == 'delete' %}bad{% elif a.action == 'create' %}good{% elif a.action == 'action' %}gold{% endif %}">{{ a.get_action_display }}</span></td>
+<td>{{ a.object_repr }}<div class="small muted">{{ a.model }} #{{ a.object_id }}</div></td>
+<td class="small">{% if a.note %}{{ a.note }}{% elif a.action == 'update' %}{% for k, v in a.changes.items %}<div><strong>{{ k }}</strong>: {{ v.0|default:"—" }} → {{ v.1|default:"—" }}</div>{% endfor %}{% endif %}</td></tr>
+{% empty %}<tr><td colspan="5" class="muted">Nothing recorded yet.</td></tr>{% endfor %}</tbody></table></div>
+{% include "_pagination.html" %}
+{% endblock %}

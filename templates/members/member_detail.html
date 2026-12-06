@@ -1,0 +1,60 @@
+{% extends "base.html" %}{% load church_tags %}
+{% block title %}{{ object }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div class="profile-head">
+    {% if object.photo %}<img class="avatar" src="{{ object.photo.url }}" alt="">{% else %}<div class="avatar">{{ object.first_name|first }}{{ object.last_name|first }}</div>{% endif %}
+    <div><h1>{% if object.title %}{{ object.title }} {% endif %}{{ object.full_name }}</h1>
+      <div class="muted">{{ object.member_no }} · {{ object.get_gender_display }}{% if object.age is not None %} · {{ object.age }} years{% endif %} · {{ object.age_group }}{% if object.age_group != "Children" %} · {{ object.fellowship }}{% endif %}</div>
+      <div style="margin-top:.35rem"><span class="badge {% if object.status == 'member' %}good{% else %}gold{% endif %}">{{ object.get_status_display }}</span>
+      {% for p in positions %}{% if p.is_current %}<span class="badge gold">{{ p.position }}{% if p.group %} · {{ p.group }}{% endif %}</span> {% endif %}{% endfor %}</div>
+    </div>
+  </div>
+  <div class="actions">
+    {% if perms.members.change_member %}<a class="btn" href="{% url 'members:member_edit' object.pk %}">Edit</a>{% endif %}
+    {% if perms.members.add_leadershipassignment %}<a class="btn secondary" href="{% url 'members:leadership_add' %}?member={{ object.pk }}">Assign position</a>{% endif %}
+    {% if giving is not None %}<a class="btn secondary" href="{% url 'finance:giving_statement' object.pk %}">Giving statement</a>
+    {% if perms.finance.add_incomeentry %}<a class="btn gold" href="{% url 'finance:income_add' %}?member={{ object.pk }}">Record giving</a>{% endif %}{% endif %}
+  </div>
+</div>
+<div class="grid grid-2">
+  <div class="card"><h2>Details</h2>
+    <dl class="facts">
+      <dt>Phone</dt><dd>{{ object.phone|default:"—" }}{% if object.alt_phone %} / {{ object.alt_phone }}{% endif %}</dd>
+      <dt>Email</dt><dd>{{ object.email|default:"—" }}</dd>
+      <dt>Date of birth</dt><dd>{{ object.date_of_birth|date:"j F Y"|default:"—" }}</dd>
+      <dt>Address</dt><dd>{{ object.address|default:"—" }}{% if object.digital_address %} ({{ object.digital_address }}){% endif %}</dd>
+      <dt>Hometown</dt><dd>{{ object.hometown|default:"—" }}</dd>
+      <dt>Occupation</dt><dd>{{ object.occupation|default:"—" }}</dd>
+      <dt>Marital status</dt><dd>{{ object.get_marital_status_display|default:"—" }}</dd>
+      <dt>Household</dt><dd>{% if object.household %}<a href="{{ object.household.get_absolute_url }}">{{ object.household }}</a> ({{ object.get_household_role_display|default:"member" }}){% else %}—{% endif %}</dd>
+      <dt>Emergency contact</dt><dd>{{ object.emergency_contact_name|default:"—" }} {{ object.emergency_contact_phone }}</dd>
+      <dt>Joined</dt><dd>{{ object.date_joined|date:"j M Y"|default:"—" }}</dd>
+      <dt>Baptised</dt><dd>{{ object.baptism_date|date:"j M Y"|default:"—" }}</dd>
+      <dt>Confirmed</dt><dd>{{ object.confirmation_date|date:"j M Y"|default:"—" }}</dd>
+      <dt>Data consent</dt><dd>{% if object.consent_given %}<span class="badge good">Given {{ object.consent_date|date:"j M Y" }}</span>{% else %}<span class="badge warn">Not recorded</span>{% endif %} {% if object.sms_opt_in %}<span class="badge">SMS OK</span>{% endif %}</dd>
+    </dl>
+    {% if object.notes %}<p style="margin-top:1rem"><strong>Notes:</strong> {{ object.notes|linebreaksbr }}</p>{% endif %}
+  </div>
+  <div>
+    <div class="card"><h2>Groups</h2>
+      {% for gm in memberships %}<span class="badge" style="margin:0 .25rem .35rem 0"><a href="{{ gm.group.get_absolute_url }}">{{ gm.group }}</a></span>{% empty %}<p class="muted">Not in any group yet.</p>{% endfor %}
+    </div>
+    <div class="card"><h2>Leadership history</h2>
+      {% for p in positions %}<div style="padding:.3rem 0;border-bottom:1px solid var(--line)"><strong>{{ p.position }}</strong>{% if p.group %} · {{ p.group }}{% endif %}
+      <span class="muted small">{{ p.start_date|date:"M Y" }} – {% if p.end_date %}{{ p.end_date|date:"M Y" }}{% else %}present{% endif %}</span></div>
+      {% empty %}<p class="muted">No positions.</p>{% endfor %}
+    </div>
+    <div class="card"><h2>Recent attendance</h2>
+      {% for r in recent_attendance %}<div style="display:flex;justify-content:space-between;padding:.25rem 0"><a href="{{ r.meeting.get_absolute_url }}">{{ r.meeting.title }}</a><span class="small">{{ r.meeting.date|date:"j M" }} {% if r.present %}<span class="badge good">Present</span>{% else %}<span class="badge grey">Absent</span>{% endif %}</span></div>
+      {% empty %}<p class="muted">No attendance marked yet.</p>{% endfor %}
+    </div>
+    {% if giving is not None %}
+    <div class="card"><h2>Recent giving</h2>
+      {% for e in giving %}<div style="display:flex;justify-content:space-between;padding:.25rem 0"><span>{{ e.income_type }} <span class="muted small">{{ e.date|date:"j M Y" }}</span></span><span class="num">{{ e.amount|money }}</span></div>
+      {% empty %}<p class="muted">No giving recorded.</p>{% endfor %}
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

@@ -2,10 +2,15 @@
     python manage.py run_daily_jobs
 
 Safe to run more than once a day: each message goes out only once.
+
+On a server without cron (e.g. the Docker "scheduler" service) keep it running with
+    python manage.py run_daily_jobs --daily-at 07:00
 """
-from datetime import date, timedelta
+import time
+from datetime import datetime, timedelta
 
 from django.core.management.base import BaseCommand
+from django.db import close_old_connections
 from django.utils import timezone
 
 from apps.core.models import ChurchSettings
@@ -20,13 +25,38 @@ ROSTER_DAYS_AHEAD = 2
 class Command(BaseCommand):
     help = "Send birthday greetings and roster reminders."
 
+    def add_arguments(self, parser):
+        parser.add_argument(
+            "--daily-at", metavar="HH:MM",
+            help="Keep running and do the jobs every day at this time (church time zone).",
+        )
+
     def handle(self, *args, **options):
+        if not options.get("daily_at"):
+            self.run_jobs()
+            return
+        at = datetime.strptime(options["daily_at"], "%H:%M").time()
+        self.stdout.write(f"Daily jobs will run every day at {at:%H:%M}.")
+        while True:
+            now = timezone.localtime()
+            due = now.replace(hour=at.hour, minute=at.minute, second=0, microsecond=0)
+            if due <= now:
+                due += timedelta(days=1)
+            time.sleep((due - now).total_seconds())
+            close_old_connections()
+            try:
+                self.run_jobs()
+            except Exception as exc:  # keep the scheduler alive; the next day tries again
+                self.stderr.write(f"Daily jobs failed: {exc!r}")
+            self.stdout.flush()
+
+    def run_jobs(self):
         s = ChurchSettings.load()
         self.birthdays(s)
         self.roster_reminders(s)
 
     def birthdays(self, s):
-        today = date.today()
+        today = timezone.localdate()
         if not s.birthday_greetings:
             self.stdout.write("Birthday SMS is switched off in Church settings.")
             return
@@ -47,8 +77,8 @@ class Command(BaseCommand):
         if not s.roster_reminders:
             self.stdout.write("Roster reminders are switched off in Church settings.")
             return
-        day = date.today() + timedelta(days=ROSTER_DAYS_AHEAD)
-        duties = Duty.objects.filter(service__date__lte=day, service__date__gte=date.today(), reminded_at=None) \
+        day = timezone.localdate() + timedelta(days=ROSTER_DAYS_AHEAD)
+        duties = Duty.objects.filter(service__date__lte=day, service__date__gte=timezone.localdate(), reminded_at=None) \
             .exclude(status=Duty.Status.DECLINED).select_related("member", "position__team", "service")
         targets, sent_ids = [], []
         for d in duties:

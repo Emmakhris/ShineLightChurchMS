@@ -1,0 +1,16 @@
+# The app as a Linux service (plain install). Copy to /etc/systemd/system/ and run:
+#   sudo systemctl enable --now shinelight
+[Unit]
+Description=ShineLight Church Management System
+After=network.target postgresql.service
+
+[Service]
+User=shinelight
+Group=shinelight
+WorkingDirectory=/opt/shinelight
+ExecStartPre=/opt/shinelight/.venv/bin/python manage.py migrate --noinput
+ExecStart=/opt/shinelight/.venv/bin/gunicorn config.wsgi:application --bind 127.0.0.1:8000 --workers 3
+Restart=always
+
+[Install]
+WantedBy=multi-user.target

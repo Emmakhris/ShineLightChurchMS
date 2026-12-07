@@ -53,7 +53,8 @@ with your provider. For email set `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_HOST_USER`,
 
 Run once a day, e.g. 7 AM:
 
-- Linux / Docker: `0 7 * * * docker compose exec -T web python manage.py run_daily_jobs`
+- Docker: the `scheduler` service does this by itself (time set by `DAILY_JOBS_AT` in `.env`).
+- Linux plain install: the `shinelight-jobs.timer` in `deploy/linux`.
 - Windows: Task Scheduler running `python manage.py run_daily_jobs` in the project folder.
 
 It is safe to run more than once a day; greetings are only sent once.
@@ -147,19 +148,13 @@ privacy notice shown on the member form.
 
 Run the tests with `python manage.py test tests`.
 
-## Self-hosting for real use (Docker)
+## Self-hosting for real use
 
-On the church's server (Linux recommended, or Windows with Docker Desktop):
+Step-by-step guides for the church's own server:
 
-1. Install Docker and Docker Compose.
-2. Copy `.env.example` to `.env` and set a long random `DJANGO_SECRET_KEY`, a strong `DB_PASSWORD`,
-   `DJANGO_DEBUG=False`, and the server's address in `DJANGO_ALLOWED_HOSTS` and
-   `DJANGO_CSRF_TRUSTED_ORIGINS` (e.g. `https://chms.shinelight.org`).
-3. Start it: `docker compose up -d --build`
-4. Create the first admin: `docker compose exec web python manage.py createsuperuser`
-5. Put HTTPS in front (for example Caddy, or Certbot with Nginx) before members' data goes in.
-   Until then set `DJANGO_SSL_REDIRECT=False` in `.env`.
-6. Schedule `deploy/backup.sh` daily and copy the `backups` folder off the server.
+- [docs/DEPLOY_DOCKER.md](docs/DEPLOY_DOCKER.md): **recommended.** Ubuntu Server + Docker. One
+  command starts the database, the app, Caddy (HTTPS) and the daily SMS scheduler.
+- [docs/DEPLOY_PLAIN.md](docs/DEPLOY_PLAIN.md): without Docker, on Ubuntu or Windows.
 
 ## Data protection (Ghana, Act 843)
 
@@ -190,7 +185,8 @@ apps/assets/       asset register and maintenance
 templates/         pages (Django templates)
 static/            stylesheet (royal blue and gold) and htmx
 tests/             automated tests
-deploy/            Nginx config and backup script
+deploy/            Caddy config, backup scripts, Linux services, Windows scripts
+docs/              Deployment guides (Docker and plain install)
 ```
 
 ## Still to come

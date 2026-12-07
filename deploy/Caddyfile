@@ -1,0 +1,23 @@
+{
+	default_sni {$SITE_HOST:localhost}
+}
+# Caddy: the web server in front of the app.
+# SITE_ADDRESS (in .env, or the environment) decides how people reach it:
+#   :80                    plain http on the church network (also set DJANGO_HTTPS=False)
+#   https://192.168.1.50   https on the church network, with Caddy's own certificate
+#   chms.shinelight.org    a public domain: Caddy gets a free Let's Encrypt certificate
+# APP_ADDRESS is where the app listens (web:8000 in Docker, 127.0.0.1:8000 for a plain install).
+# MEDIA_ROOT is the app's media folder (uploaded photos and logos).
+{$SITE_ADDRESS::80} {
+	encode gzip
+	request_body {
+		max_size 10MB
+	}
+	handle_path /media/* {
+		root * {$MEDIA_ROOT:/srv/media}
+		file_server
+	}
+	handle {
+		reverse_proxy {$APP_ADDRESS:web:8000}
+	}
+}

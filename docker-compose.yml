@@ -1,5 +1,6 @@
-# Self-hosted setup: PostgreSQL + the Django app + Nginx in front.
-# Usage: copy .env.example to .env, set the values, then run:  docker compose up -d --build
+# ShineLight on one server: PostgreSQL + the Django app + Caddy (web server and HTTPS)
+# + a scheduler for the daily SMS jobs. Step-by-step guide: docs/DEPLOY_DOCKER.md
+# Usage: copy .env.example to .env, set the values, then:  docker compose up -d --build
 services:
   db:
     image: postgres:16
@@ -8,32 +9,59 @@ services:
       POSTGRES_DB: ${DB_NAME}
       POSTGRES_USER: ${DB_USER}
       POSTGRES_PASSWORD: ${DB_PASSWORD}
+      TZ: Africa/Accra
     volumes:
       - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      retries: 10
 
   web:
     build: .
+    image: shinelight-app
     restart: unless-stopped
     env_file: .env
     environment:
       DB_HOST: db
-      DJANGO_SSL_REDIRECT: ${DJANGO_SSL_REDIRECT:-False}
+      DB_PORT: "5432"
     volumes:
       - media:/app/media
     depends_on:
-      - db
+      db:
+        condition: service_healthy
 
-  nginx:
-    image: nginx:1.27-alpine
+  scheduler:
+    build: .
+    image: shinelight-app
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DB_HOST: db
+      DB_PORT: "5432"
+    command: ["python", "manage.py", "run_daily_jobs", "--daily-at", "${DAILY_JOBS_AT:-07:00}"]
+    depends_on:
+      - web
+
+  caddy:
+    image: caddy:2-alpine
     restart: unless-stopped
     ports:
       - "80:80"
+      - "443:443"
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:-:80}
+      SITE_HOST: ${SITE_HOST:-localhost}
     volumes:
-      - ./deploy/nginx.conf:/etc/nginx/conf.d/default.conf:ro
-      - media:/app/media:ro
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - media:/srv/media:ro
+      - caddy_data:/data
+      - caddy_config:/config
     depends_on:
       - web
 
 volumes:
   pgdata:
   media:
+  caddy_data:
+  caddy_config:

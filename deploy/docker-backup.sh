@@ -1,6 +1,6 @@
 #!/bin/sh
 # Daily database backup. Run from the project folder, e.g. with cron:
-#   0 2 * * * cd /path/to/shinelight && sh deploy/backup.sh
+#   0 2 * * * cd /path/to/shinelight && sh deploy/docker-backup.sh
 # Copy the backups folder to another disk or cloud storage as well.
 set -e
 mkdir -p backups

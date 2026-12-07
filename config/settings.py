@@ -124,14 +124,19 @@ SESSION_COOKIE_AGE = 60 * 60 * 8
 SESSION_EXPIRE_AT_BROWSER_CLOSE = True
 SESSION_SAVE_EVERY_REQUEST = True
 
+# DJANGO_HTTPS=False is only for a server reached over plain http on the church network
+# (no certificate). Login cookies then travel unencrypted, so prefer HTTPS where you can.
+USE_HTTPS = os.getenv("DJANGO_HTTPS", "True").lower() in ("1", "true", "yes")
+
 if not DEBUG:
-    SESSION_COOKIE_SECURE = True
-    CSRF_COOKIE_SECURE = True
-    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
-    SECURE_SSL_REDIRECT = os.getenv("DJANGO_SSL_REDIRECT", "True").lower() in ("1", "true", "yes")
-    SECURE_HSTS_SECONDS = 60 * 60 * 24 * 30
     SECURE_CONTENT_TYPE_NOSNIFF = True
     X_FRAME_OPTIONS = "DENY"
+    if USE_HTTPS:
+        SESSION_COOKIE_SECURE = True
+        CSRF_COOKIE_SECURE = True
+        SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+        SECURE_SSL_REDIRECT = os.getenv("DJANGO_SSL_REDIRECT", "True").lower() in ("1", "true", "yes")
+        SECURE_HSTS_SECONDS = 60 * 60 * 24 * 30
 
 # SMS: "console" prints messages instead of sending (safe for testing).
 # Use "arkesel" or "hubtel" with the matching keys for real sending.

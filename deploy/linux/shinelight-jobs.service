@@ -1,0 +1,9 @@
+# Daily birthday and roster SMS (plain install). Started by shinelight-jobs.timer.
+[Unit]
+Description=ShineLight daily jobs
+
+[Service]
+Type=oneshot
+User=shinelight
+WorkingDirectory=/opt/shinelight
+ExecStart=/opt/shinelight/.venv/bin/python manage.py run_daily_jobs

@@ -1,0 +1,11 @@
+# Runs the daily jobs at 7 AM. Copy both shinelight-jobs files to /etc/systemd/system/ and run:
+#   sudo systemctl enable --now shinelight-jobs.timer
+[Unit]
+Description=Run ShineLight daily jobs every morning
+
+[Timer]
+OnCalendar=*-*-* 07:00:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target

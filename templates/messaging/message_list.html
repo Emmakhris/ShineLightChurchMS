@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Sent messages{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Sent messages</h1><p class="muted">Every SMS and email sent from the system, including receipts and birthday greetings.</p></div>
+<div class="actions">{% if perms.messaging.add_message %}<a class="btn" href="{% url 'messaging:compose' %}">Send a message</a>{% endif %}</div></div>
+<div class="table-wrap"><table><thead><tr><th>When</th><th>Type</th><th>To</th><th>Message</th><th class="num">Sent</th><th class="num">Failed</th></tr></thead><tbody>
+{% for m in object_list %}<tr><td class="small">{{ m.created_at|date:"j M Y H:i" }}</td><td><span class="badge">{{ m.get_channel_display }}</span> <span class="small muted">{{ m.get_kind_display }}</span></td>
+<td>{{ m.audience }}</td><td><a href="{{ m.get_absolute_url }}">{{ m.subject|default:m.body|truncatechars:70 }}</a></td><td class="num">{{ m.sent_count }}</td><td class="num">{% if m.failed_count %}<span style="color:var(--bad)">{{ m.failed_count }}</span>{% else %}0{% endif %}</td></tr>
+{% empty %}<tr><td colspan="6" class="muted">Nothing sent yet.</td></tr>{% endfor %}</tbody></table></div>
+{% include "_pagination.html" %}
+{% endblock %}

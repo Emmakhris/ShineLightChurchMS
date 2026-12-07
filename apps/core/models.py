@@ -76,7 +76,24 @@ class ChurchSettings(models.Model):
         help_text="Expenses above this amount also need the head pastor's approval.",
     )
     welfare_monthly_due = models.DecimalField(max_digits=14, decimal_places=2, default=Decimal("0.00"))
-    welfare_max_arrears_months = models.PositiveSmallIntegerField(default=3)
+    welfare_max_arrears_months = models.PositiveSmallIntegerField(
+        default=3, help_text="Members more months behind than this cannot claim welfare benefits."
+    )
+    sms_sender_id = models.CharField(
+        "SMS sender ID", max_length=11, default="ShineLight", help_text="Up to 11 letters, registered with your SMS provider."
+    )
+    send_giving_receipts = models.BooleanField(
+        "Send SMS receipts", default=False, help_text="Text members a thank-you receipt when their tithe, welfare dues or contribution is recorded."
+    )
+    birthday_greetings = models.BooleanField(
+        "Send birthday SMS", default=False, help_text="Text members on their birthday (runs with the daily jobs)."
+    )
+    birthday_message = models.TextField(
+        default="Happy birthday {first_name}! The {church} family celebrates you today. May God bless you abundantly."
+    )
+    receipt_message = models.TextField(
+        default="Dear {first_name}, we have received your {type} of {amount} ({receipt}). Thank you and God bless you. {church}"
+    )
     phone = models.CharField(max_length=30, blank=True)
     email = models.EmailField(blank=True)
     address = models.CharField(max_length=255, blank=True)

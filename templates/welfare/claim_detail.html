@@ -1,0 +1,30 @@
+{% extends "base.html" %}{% load church_tags %}
+{% block title %}Welfare claim{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>{{ object.get_claim_type_display }} claim</h1>
+  <p class="muted"><a href="{{ object.welfare_member.get_absolute_url }}">{{ object.welfare_member.member }}</a> · {{ object.event_date|date:"j F Y" }} · <span class="badge {% if object.status == 'paid' %}good{% elif object.status == 'pending' %}warn{% else %}grey{% endif %}">{{ object.get_status_display }}</span></p></div>
+<div class="actions"><button class="btn secondary" onclick="window.print()">Print</button></div></div>
+<div class="grid grid-2">
+<div class="card"><dl class="facts">
+  <dt>Amount requested</dt><dd>{{ object.amount_requested|money }}</dd>
+  {% if object.amount_approved %}<dt>Amount approved</dt><dd><strong>{{ object.amount_approved|money }}</strong></dd>{% endif %}
+  <dt>Details</dt><dd>{{ object.description|linebreaksbr }}</dd>
+  <dt>Member standing</dt><dd>{% if object.welfare_member.in_good_standing %}<span class="badge good">Good standing</span>{% else %}<span class="badge bad">{{ object.welfare_member.arrears_months }} months behind</span>{% endif %}</dd>
+  <dt>Recorded by</dt><dd>{{ object.created_by|default:"—" }} on {{ object.created_at|date:"j M Y" }}</dd>
+  {% if object.decided_by %}<dt>Decided by</dt><dd>{{ object.decided_by }}, {{ object.decided_at|date:"j M Y" }}{% if object.decision_note %}: {{ object.decision_note }}{% endif %}</dd>{% endif %}
+  {% if object.expense %}<dt>Paid</dt><dd><a href="{{ object.expense.get_absolute_url }}">{{ object.expense.voucher_no }}</a> on {{ object.expense.paid_on|date:"j M Y" }} from {{ object.expense.paid_from }}</dd>{% endif %}
+</dl></div>
+<div class="no-print">
+  {% if can_decide %}<div class="card"><h2>Decide</h2>
+    <form method="post" class="stack" action="{% url 'welfare:claim_action' object.pk 'approve' %}">{% csrf_token %}
+      <div class="form-grid">{% for field in decide_form %}{% include "_field.html" %}{% endfor %}</div>
+      <div class="actions"><button class="btn" type="submit">Approve</button>
+      <button class="btn danger" type="submit" formaction="{% url 'welfare:claim_action' object.pk 'reject' %}">Reject</button></div>
+    </form></div>
+  {% elif object.status == 'pending' %}<div class="card"><h2>Waiting for approval</h2><p class="muted">{% if object.created_by == user %}You recorded this claim, so another committee member must decide it.{% else %}A welfare committee member needs to decide this claim.{% endif %}</p></div>{% endif %}
+  {% if can_pay %}<div class="card"><h2>Pay from the Welfare Fund</h2>
+    <form method="post" class="stack" action="{% url 'welfare:claim_action' object.pk 'pay' %}">{% csrf_token %}
+      <div class="form-grid">{% for field in pay_form %}{% include "_field.html" %}{% endfor %}</div>
+      <button class="btn gold" type="submit">Record payment</button></form></div>{% endif %}
+</div></div>
+{% endblock %}

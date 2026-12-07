@@ -107,5 +107,11 @@ def reverse_income(entry, user, reason):
     entry.reversed_by = user
     entry.reversal_reason = reason.strip()[:255]
     entry.save()
+    # Welfare months paid by this receipt become unpaid again.
+    if hasattr(entry, "welfare_months"):
+        entry.welfare_months.update(is_reversed=True)
+    # A reversed pledge payment re-opens the pledge.
+    if entry.pledge_id:
+        entry.pledge.refresh_status()
     log("action", entry, note=f"Reversed: {entry.reversal_reason}")
     return entry

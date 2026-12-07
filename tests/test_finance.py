@@ -85,7 +85,9 @@ class IncomeTests(TestCase):
     def test_giving_hidden_from_roles_without_permission(self):
         m = f.member("Secret", "Giver")
         IncomeEntry.objects.create(income_type=f.tithe(), fund=f.general(), amount=D("50"), account=f.cash(), member=m)
-        self.client.force_login(f.user("welfare", "Welfare officer"))
+        clerk = f.user("clerk")
+        clerk.user_permissions.add(Permission.objects.get(codename="view_incomeentry"))
+        self.client.force_login(clerk)
         resp = self.client.get(reverse("finance:income_list"))
         self.assertNotContains(resp, "Secret Giver")
         self.assertEqual(self.client.get(reverse("finance:giving_statement", args=[m.pk])).status_code, 403)

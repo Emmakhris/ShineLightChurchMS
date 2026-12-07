@@ -7,6 +7,10 @@ ROLES = {
     "Head pastor": [
         "*.members",
         "*.attendance",
+        "*.messaging",
+        "*.projects",
+        "welfare.view_*",
+        "welfare.approve_welfareclaim",
         "finance.view_*",
         "finance.approve_expense",
         "finance.approve_large_expense",
@@ -16,6 +20,10 @@ ROLES = {
     "Church administrator": [
         "*.members",
         "*.attendance",
+        "*.messaging",
+        "projects.view_project",
+        "projects.view_pledge",
+        "projects.add_pledge",
         "accounts.view_user",
     ],
     "Treasurer": [
@@ -39,7 +47,14 @@ ROLES = {
         "finance.add_paymentaccount",
         "finance.change_paymentaccount",
         "finance.view_giving",
+        "finance.add_programme",
+        "finance.change_programme",
         "attendance.view_meeting",
+        "*.projects",
+        "welfare.view_*",
+        "welfare.add_welfarecontribution",
+        "messaging.view_message",
+        "messaging.add_message",
     ],
     "Finance approver": [
         "members.view_member",
@@ -50,8 +65,9 @@ ROLES = {
     "Welfare officer": [
         "members.view_member",
         "members.view_group",
-        "finance.view_incomeentry",
-        "finance.add_incomeentry",
+        "*.welfare",
+        "finance.view_paymentaccount",
+        "messaging.view_message",
     ],
     "Group leader": [
         "members.view_member",
@@ -73,5 +89,12 @@ ROLES = {
         "attendance.change_headcount",
         "attendance.add_visitor",
         "attendance.view_visitor",
+    ],
+    "Follow-up team": [
+        "members.view_member",
+        "attendance.view_visitor",
+        "attendance.change_visitor",
+        "attendance.add_followupnote",
+        "attendance.view_followupnote",
     ],
 }

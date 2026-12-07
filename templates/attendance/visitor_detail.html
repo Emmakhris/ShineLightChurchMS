@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}{{ object }}{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>{{ object.name }}</h1>
+  <p class="muted">{% if object.meeting %}Visited {{ object.meeting }}{% else %}Recorded {{ object.created_at|date:"j M Y" }}{% endif %} · <span class="badge {% if object.follow_up_status == 'new' %}warn{% elif object.follow_up_status == 'joined' %}good{% else %}grey{% endif %}">{{ object.get_follow_up_status_display }}</span></p></div>
+<div class="actions">
+  {% if object.became_member %}<a class="btn secondary" href="{{ object.became_member.get_absolute_url }}">Member profile</a>
+  {% elif perms.members.add_member %}<form method="post" action="{% url 'attendance:visitor_convert' object.pk %}">{% csrf_token %}<button class="btn gold" type="submit">Make a member</button></form>{% endif %}
+  {% if perms.attendance.change_visitor %}<a class="btn secondary" href="{% url 'attendance:visitor_edit' object.pk %}">Edit</a>{% endif %}
+</div></div>
+<div class="grid grid-2">
+<div class="card"><dl class="facts">
+  <dt>Phone</dt><dd>{{ object.phone|default:"—" }}</dd>
+  <dt>Address</dt><dd>{{ object.address|default:"—" }}</dd>
+  <dt>Invited by</dt><dd>{{ object.invited_by|default:"—" }}</dd>
+  <dt>Follow-up by</dt><dd>{{ object.assigned_to|default:"Not assigned" }}</dd>
+  <dt>Next contact</dt><dd>{{ object.next_contact_date|date:"j M Y"|default:"—" }}</dd>
+  {% if object.prayer_request %}<dt>Prayer request</dt><dd>{{ object.prayer_request|linebreaksbr }}</dd>{% endif %}
+</dl></div>
+{% if perms.attendance.add_followupnote %}<div class="card"><h2>Log a contact</h2>
+  <form method="post" action="{% url 'attendance:visitor_note' object.pk %}" class="stack">{% csrf_token %}
+    <div class="form-grid">{% for field in note_form %}{% include "_field.html" %}{% endfor %}</div>
+    <button class="btn" type="submit">Save note</button></form></div>{% endif %}
+</div>
+<div class="card"><h2>Follow-up history</h2>
+  {% for n in notes %}<div style="padding:.5rem 0;border-bottom:1px solid var(--line)"><strong>{{ n.get_method_display }}</strong> <span class="small muted">{{ n.created_at|date:"j M Y H:i" }} by {{ n.created_by|default:"—" }}</span><div>{{ n.note|linebreaksbr }}</div></div>
+  {% empty %}<p class="muted">No contact logged yet.</p>{% endfor %}
+</div>
+{% endblock %}

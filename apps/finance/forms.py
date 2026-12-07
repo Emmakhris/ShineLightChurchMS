@@ -7,14 +7,14 @@ from apps.attendance.models import Meeting
 from apps.members.forms import DateInput
 from apps.members.models import Member
 
-from .models import Expense, Fund, IncomeEntry, IncomeType, Occasion, PaymentAccount, PaymentMethod
+from .models import Expense, Fund, IncomeEntry, IncomeType, Occasion, PaymentAccount, PaymentMethod, Programme
 
 
 class IncomeEntryForm(forms.ModelForm):
     class Meta:
         model = IncomeEntry
         fields = [
-            "date", "income_type", "amount", "member", "payer_name", "occasion", "meeting",
+            "date", "income_type", "amount", "member", "payer_name", "occasion", "meeting", "programme",
             "payment_method", "account", "reference", "fund", "description",
         ]
         widgets = {"date": DateInput()}
@@ -28,6 +28,7 @@ class IncomeEntryForm(forms.ModelForm):
         self.fields["fund"].queryset = Fund.objects.filter(is_active=True)
         self.fields["fund"].required = False
         self.fields["member"].queryset = Member.objects.active()
+        self.fields["programme"].queryset = Programme.objects.exclude(status=Programme.Status.CLOSED)
         self.fields["meeting"].queryset = Meeting.objects.filter(date__gte=date.today().replace(day=1, month=1))
 
     def clean(self):
@@ -48,6 +49,7 @@ class CollectionHeaderForm(forms.Form):
     date = forms.DateField(initial=date.today, widget=DateInput())
     meeting = forms.ModelChoiceField(queryset=Meeting.objects.none(), required=False, label="Service")
     occasion = forms.ModelChoiceField(queryset=Occasion.objects.filter(is_active=True), required=False)
+    programme = forms.ModelChoiceField(queryset=Programme.objects.exclude(status="closed"), required=False)
     account = forms.ModelChoiceField(queryset=PaymentAccount.objects.filter(is_active=True), label="Received into")
     payment_method = forms.ChoiceField(choices=PaymentMethod.choices, initial=PaymentMethod.CASH)
     counted_by = forms.CharField(max_length=150)
@@ -90,13 +92,14 @@ class ReverseForm(forms.Form):
 class ExpenseForm(forms.ModelForm):
     class Meta:
         model = Expense
-        fields = ["date", "category", "fund", "payee", "description", "amount", "attachment"]
+        fields = ["date", "category", "fund", "programme", "payee", "description", "amount", "attachment"]
         widgets = {"date": DateInput()}
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["fund"].queryset = Fund.objects.filter(is_active=True)
         self.fields["category"].queryset = self.fields["category"].queryset.filter(is_active=True)
+        self.fields["programme"].queryset = Programme.objects.exclude(status=Programme.Status.CLOSED)
 
 
 class RejectForm(forms.Form):
@@ -118,3 +121,10 @@ class PeriodForm(forms.Form):
         if data.get("start") and data.get("end") and data["end"] < data["start"]:
             raise forms.ValidationError("End date must be after the start date.")
         return data
+
+
+class ProgrammeForm(forms.ModelForm):
+    class Meta:
+        model = Programme
+        fields = ["name", "start_date", "end_date", "budget_income", "budget_expense", "status", "description"]
+        widgets = {"start_date": DateInput(), "end_date": DateInput(), "description": forms.Textarea(attrs={"rows": 3})}

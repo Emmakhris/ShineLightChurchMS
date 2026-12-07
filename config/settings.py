@@ -30,6 +30,9 @@ INSTALLED_APPS = [
     "apps.members",
     "apps.attendance",
     "apps.finance",
+    "apps.welfare",
+    "apps.projects",
+    "apps.messaging",
 ]
 
 MIDDLEWARE = [
@@ -121,3 +124,24 @@ if not DEBUG:
     SECURE_HSTS_SECONDS = 60 * 60 * 24 * 30
     SECURE_CONTENT_TYPE_NOSNIFF = True
     X_FRAME_OPTIONS = "DENY"
+
+# SMS: "console" prints messages instead of sending (safe for testing).
+# Use "arkesel" or "hubtel" with the matching keys for real sending.
+SMS_BACKEND = os.getenv("SMS_BACKEND", "console")
+ARKESEL_API_KEY = os.getenv("ARKESEL_API_KEY", "")
+ARKESEL_SMS_URL = os.getenv("ARKESEL_SMS_URL", "https://sms.arkesel.com/api/v2/sms/send")
+HUBTEL_CLIENT_ID = os.getenv("HUBTEL_CLIENT_ID", "")
+HUBTEL_CLIENT_SECRET = os.getenv("HUBTEL_CLIENT_SECRET", "")
+HUBTEL_SMS_URL = os.getenv("HUBTEL_SMS_URL", "https://sms.hubtel.com/v1/messages/batch/simple/send")
+
+# Email: printed to the console unless an SMTP server is configured.
+EMAIL_BACKEND = (
+    "django.core.mail.backends.smtp.EmailBackend" if os.getenv("EMAIL_HOST")
+    else "django.core.mail.backends.console.EmailBackend"
+)
+EMAIL_HOST = os.getenv("EMAIL_HOST", "")
+EMAIL_PORT = int(os.getenv("EMAIL_PORT", "587"))
+EMAIL_HOST_USER = os.getenv("EMAIL_HOST_USER", "")
+EMAIL_HOST_PASSWORD = os.getenv("EMAIL_HOST_PASSWORD", "")
+EMAIL_USE_TLS = os.getenv("EMAIL_USE_TLS", "True").lower() in ("1", "true", "yes")
+DEFAULT_FROM_EMAIL = os.getenv("DEFAULT_FROM_EMAIL", "ShineLight Church <no-reply@localhost>")

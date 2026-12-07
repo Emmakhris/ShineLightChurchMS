@@ -3,7 +3,7 @@
 A web app for running the church: members and leadership, attendance, and finances (tithes,
 offerings, special offerings, expenses with approval). Built with Django 5.2 and PostgreSQL 16.
 
-This is **Phase 1 (Foundation)** of the [project plan](https://claude.ai/artifact/1HMzAXppdyiosyW5DLNUdz).
+Phases 1 (Foundation) and 2 (Welfare, projects and outreach) of the [project plan](https://claude.ai/artifact/1HMzAXppdyiosyW5DLNUdz) are built.
 
 ## What is in Phase 1
 
@@ -19,6 +19,45 @@ This is **Phase 1 (Foundation)** of the [project plan](https://claude.ai/artifac
 | Dashboard | Members, last Sunday's attendance, income and spending this month, items awaiting approval, birthdays this week. |
 | Security | Roles, an audit trail of every change, 8-hour sessions, secure cookies and HTTPS settings in production. |
 
+## What Phase 2 adds
+
+| Area | What you can do |
+| --- | --- |
+| Welfare | Enrol members (one by one or all active members). Record dues for one or several months in one receipt. Each member shows months paid, arrears and whether they are in good standing. Claims (bereavement, hospital, childbirth, marriage) need a member within the arrears limit, are approved or rejected by someone other than the requester, and are paid from the Welfare Fund as an expense. Welfare report with arrears. |
+| Projects and pledges | Create a project (e.g. church building) and it gets its own restricted fund. Record contributions, take pledges from members or non-members, see paid, balance and overdue pledges, and a progress bar per project. |
+| Programmes | Give a programme (convention, harvest, retreat) an income and expense budget. Income and expenses can be linked to it, and its page shows budget against actual and the net result. |
+| Messages | Send SMS or email to all members, a group, an age group, welfare members in arrears and more, with a preview first. Optional automatic SMS receipt when giving is recorded, birthday greetings, and pledge reminders. Every message and recipient is logged. |
+| Visitor follow-up | Assign a visitor to a team member, set the next contact date, log calls and visits, and convert a visitor into a member in one click. "My follow-ups" and "Due" filters, and a dashboard card. |
+
+New role: **Follow-up team** (works on assigned visitors). The Welfare officer now runs the
+whole welfare module; claim approval is given to the Head pastor and Welfare officer.
+
+### SMS and email setup
+
+In `.env` set `SMS_BACKEND` to `arkesel` or `hubtel` (default `console` only prints messages):
+
+```
+SMS_BACKEND=arkesel
+ARKESEL_API_KEY=your-key
+# or
+SMS_BACKEND=hubtel
+HUBTEL_CLIENT_ID=...
+HUBTEL_CLIENT_SECRET=...
+```
+
+The sender ID (default `ShineLight`) is set under **Church settings** and must be registered
+with your provider. For email set `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_HOST_USER`,
+`EMAIL_HOST_PASSWORD` and `DEFAULT_FROM_EMAIL`.
+
+### Daily jobs (birthday greetings)
+
+Run once a day, e.g. 7 AM:
+
+- Linux / Docker: `0 7 * * * docker compose exec -T web python manage.py run_daily_jobs`
+- Windows: Task Scheduler running `python manage.py run_daily_jobs` in the project folder.
+
+It is safe to run more than once a day; greetings are only sent once.
+
 ## Roles
 
 Created by `python manage.py setup_church`. Give each user one or more roles under **Users and roles**.
@@ -30,7 +69,8 @@ Created by `python manage.py setup_church`. Give each user one or more roles und
 | Church administrator | Manage members, groups, leadership and attendance. |
 | Treasurer | Record income and expenses, record payments, reverse mistakes, run financial reports. |
 | Finance approver | Approve or reject expenses. |
-| Welfare officer | Record welfare dues (full welfare module comes in Phase 2). |
+| Welfare officer | Run welfare: enrolment, dues, claims and approval. |
+| Follow-up team | Follow up visitors assigned to them. |
 | Group leader | Sees and takes attendance only for the groups they lead. Link their user to their member record. |
 | Usher | Create services, record headcounts and visitors. |
 
@@ -104,7 +144,6 @@ tests/             automated tests
 deploy/            Nginx config and backup script
 ```
 
-## Next: Phase 2
+## Next: Phase 3
 
-Welfare dues and claims, projects and pledges, programme budgets, SMS and email (Hubtel or
-Arkesel), birthday messages, visitor follow-up workflow and more finance reports.
+Online giving (mobile money), member self-service portal, and more (see the plan).

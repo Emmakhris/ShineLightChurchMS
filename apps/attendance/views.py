@@ -4,14 +4,13 @@ from django.contrib import messages
 from django.core.exceptions import PermissionDenied
 from django.db.models import Count, Q, Sum
 from django.shortcuts import get_object_or_404, redirect
-from django.urls import reverse_lazy
 from django.views import View
 from django.views.generic import CreateView, DetailView, ListView, TemplateView, UpdateView
 
 from apps.core.mixins import StaffPermissionMixin, leader_group_scope
 from apps.members.models import Member
 
-from .forms import HeadCountForm, MeetingForm, VisitorForm
+from .forms import FollowUpNoteForm, HeadCountForm, MeetingForm, VisitorForm
 from .models import AttendanceRecord, HeadCount, Meeting, Visitor
 
 
@@ -151,9 +150,15 @@ class VisitorListView(StaffPermissionMixin, ListView):
     paginate_by = 30
 
     def get_queryset(self):
-        qs = Visitor.objects.select_related("meeting")
+        qs = Visitor.objects.select_related("meeting", "assigned_to")
         if s := self.request.GET.get("status"):
             qs = qs.filter(follow_up_status=s)
+        if self.request.GET.get("mine"):
+            qs = qs.filter(assigned_to=self.request.user)
+        if self.request.GET.get("due"):
+            qs = qs.filter(next_contact_date__lte=date.today()).exclude(
+                follow_up_status__in=[Visitor.FollowUp.JOINED, Visitor.FollowUp.NOT_INTERESTED]
+            )
         return qs
 
     def get_context_data(self, **kwargs):
@@ -173,7 +178,7 @@ class VisitorCreateView(StaffPermissionMixin, CreateView):
         return {"meeting": self.request.GET.get("meeting")}
 
     def get_success_url(self):
-        return self.object.meeting.get_absolute_url() if self.object.meeting_id else reverse_lazy("attendance:visitor_list")
+        return self.object.meeting.get_absolute_url() if self.object.meeting_id else self.object.get_absolute_url()
 
 
 class VisitorUpdateView(StaffPermissionMixin, UpdateView):
@@ -181,8 +186,66 @@ class VisitorUpdateView(StaffPermissionMixin, UpdateView):
     model = Visitor
     form_class = VisitorForm
     template_name = "form.html"
-    success_url = reverse_lazy("attendance:visitor_list")
     extra_context = {"title": "Update visitor"}
+
+
+class VisitorDetailView(StaffPermissionMixin, DetailView):
+    permission_required = "attendance.view_visitor"
+    model = Visitor
+    template_name = "attendance/visitor_detail.html"
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        ctx["note_form"] = FollowUpNoteForm(initial={
+            "follow_up_status": Visitor.FollowUp.CONTACTED if self.object.follow_up_status == Visitor.FollowUp.NEW
+            else self.object.follow_up_status,
+        })
+        ctx["notes"] = self.object.notes.select_related("created_by")
+        return ctx
+
+
+class FollowUpNoteView(StaffPermissionMixin, View):
+    permission_required = "attendance.add_followupnote"
+
+    def post(self, request, pk):
+        visitor = get_object_or_404(Visitor, pk=pk)
+        form = FollowUpNoteForm(request.POST)
+        if form.is_valid():
+            note = form.save(commit=False)
+            note.visitor = visitor
+            note.save()
+            visitor.follow_up_status = form.cleaned_data["follow_up_status"]
+            visitor.next_contact_date = form.cleaned_data["next_contact_date"]
+            if visitor.assigned_to_id is None:
+                visitor.assigned_to = request.user
+            visitor.save()
+            messages.success(request, "Follow-up note saved.")
+        else:
+            messages.error(request, "Write a note about the contact.")
+        return redirect(visitor)
+
+
+class VisitorConvertView(StaffPermissionMixin, View):
+    """Creates a member record from a visitor who has decided to join."""
+
+    permission_required = "members.add_member"
+
+    def post(self, request, pk):
+        visitor = get_object_or_404(Visitor, pk=pk)
+        if visitor.became_member_id:
+            return redirect(visitor.became_member)
+        parts = visitor.name.split()
+        first, last = (parts[0], " ".join(parts[1:])) if len(parts) > 1 else (visitor.name, "-")
+        member = Member.objects.create(
+            first_name=first, last_name=last, gender=visitor.gender or Member.Gender.FEMALE, phone=visitor.phone,
+            address=visitor.address, status=Member.Status.NEW_CONVERT, date_joined=date.today(),
+            notes=f"Joined after visiting{f' {visitor.meeting.date:%d %b %Y}' if visitor.meeting_id else ''}. Invited by {visitor.invited_by or 'unknown'}.",
+        )
+        visitor.became_member = member
+        visitor.follow_up_status = Visitor.FollowUp.JOINED
+        visitor.save()
+        messages.success(request, f"{member} is now a member ({member.member_no}). Please complete their details and consent.")
+        return redirect("members:member_edit", pk=member.pk)
 
 
 class AttendanceReportView(StaffPermissionMixin, TemplateView):

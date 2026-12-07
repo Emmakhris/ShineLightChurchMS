@@ -16,10 +16,10 @@ from apps.members.models import Member
 
 from . import services
 from .forms import (
-    CollectionHeaderForm, CollectionLineFormSet, ExpenseForm, IncomeEntryForm, PayForm, PeriodForm, RejectForm,
-    ReverseForm,
+    CollectionHeaderForm, CollectionLineFormSet, ExpenseForm, IncomeEntryForm, PayForm, PeriodForm, ProgrammeForm,
+    RejectForm, ReverseForm,
 )
-from .models import Expense, ExpenseCategory, Fund, IncomeEntry, IncomeType, Occasion, PaymentAccount
+from .models import Expense, ExpenseCategory, Fund, IncomeEntry, IncomeType, Occasion, PaymentAccount, Programme
 
 
 def month_start(d=None):
@@ -104,7 +104,7 @@ class IncomeCreateView(StaffPermissionMixin, CreateView):
 
     def get_initial(self):
         initial = super().get_initial()
-        for key in ("member", "income_type", "occasion", "meeting", "account", "date"):
+        for key in ("member", "income_type", "occasion", "meeting", "account", "date", "programme"):
             if key in self.request.GET:
                 initial[key] = self.request.GET[key]
         return initial
@@ -178,7 +178,7 @@ class CollectionEntryView(StaffPermissionMixin, View):
                             date=h["date"], meeting=h["meeting"], occasion=h["occasion"], account=h["account"],
                             payment_method=h["payment_method"], counted_by=h["counted_by"],
                             verified_by=h["verified_by"], income_type=line["income_type"],
-                            fund=line["income_type"].default_fund, amount=line["amount"],
+                            fund=line["income_type"].default_fund, amount=line["amount"], programme=h["programme"],
                             description=line.get("description", ""),
                         )
                 total = sum(line["amount"] for line in lines)
@@ -214,6 +214,9 @@ class ExpenseCreateView(StaffPermissionMixin, CreateView):
     form_class = ExpenseForm
     template_name = "form.html"
     extra_context = {"title": "Request a payment (expense voucher)", "multipart": True}
+
+    def get_initial(self):
+        return {"programme": self.request.GET.get("programme")}
 
     def form_valid(self, form):
         form.instance.needs_pastor_approval = services.required_approvals(form.instance)
@@ -460,3 +463,47 @@ class TitheReportView(StaffPermissionMixin, TemplateView):
                  for r in context["rows"]],
             )
         return super().render_to_response(context, **kwargs)
+
+
+# ---------- Programmes ----------
+class ProgrammeListView(StaffPermissionMixin, ListView):
+    permission_required = "finance.view_programme"
+    template_name = "finance/programme_list.html"
+    model = Programme
+
+
+class ProgrammeCreateView(StaffPermissionMixin, CreateView):
+    permission_required = "finance.add_programme"
+    model = Programme
+    form_class = ProgrammeForm
+    template_name = "form.html"
+    extra_context = {"title": "New programme"}
+
+
+class ProgrammeUpdateView(StaffPermissionMixin, UpdateView):
+    permission_required = "finance.change_programme"
+    model = Programme
+    form_class = ProgrammeForm
+    template_name = "form.html"
+    extra_context = {"title": "Edit programme"}
+
+
+class ProgrammeDetailView(StaffPermissionMixin, DetailView):
+    """Budget against actual for one programme: its income, its spending and the result."""
+
+    permission_required = "finance.view_programme"
+    model = Programme
+    template_name = "finance/programme_detail.html"
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        p = self.object
+        ctx["income_by_type"] = (
+            p.income.filter(is_reversed=False).values("income_type__name").annotate(total=Sum("amount")).order_by("-total")
+        )
+        ctx["expense_by_category"] = (
+            p.expenses.filter(status=Expense.Status.PAID).values("category__name").annotate(total=Sum("amount")).order_by("-total")
+        )
+        ctx["open_expenses"] = p.expenses.exclude(status__in=[Expense.Status.PAID, Expense.Status.REJECTED, Expense.Status.CANCELLED])
+        ctx["budget_net"] = p.budget_income - p.budget_expense
+        return ctx

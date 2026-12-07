@@ -1,0 +1,25 @@
+{% extends "base.html" %}{% load church_tags %}
+{% block title %}Pledge · {{ object.pledger }}{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Pledge by {{ object.pledger }}</h1><p class="muted">{{ object.purpose }} · pledged {{ object.pledge_date|date:"j M Y" }}{% if object.due_date %} · due {{ object.due_date|date:"j M Y" }}{% endif %}</p></div>
+<div class="actions">
+  {% if perms.projects.change_pledge and object.status != 'cancelled' %}<a class="btn secondary" href="{% url 'projects:pledge_edit' object.pk %}">Edit</a>
+  <form method="post" action="{% url 'projects:pledge_cancel' object.pk %}">{% csrf_token %}<button class="btn danger" type="submit">Cancel pledge</button></form>{% endif %}
+</div></div>
+<div class="grid grid-3" style="margin-bottom:1.25rem">
+  <div class="stat"><div class="label">Pledged</div><div class="value">{{ object.amount|money }}</div></div>
+  <div class="stat"><div class="label">Paid</div><div class="value">{{ object.paid|money }}</div></div>
+  <div class="stat"><div class="label">Balance</div><div class="value">{{ object.balance|money }}</div><div class="note">{{ object.get_status_display }}{% if object.is_overdue %} · overdue{% endif %}</div></div>
+</div>
+<div class="grid grid-2">
+  {% if perms.finance.add_incomeentry and object.status == 'open' %}<div class="card"><h2>Record a payment</h2>
+    <form method="post" action="{% url 'projects:pledge_pay' object.pk %}" class="stack">{% csrf_token %}
+      <div class="form-grid">{% for field in form %}{% if field.name != 'pledge' and field.name != 'member' and field.name != 'payer_name' %}{% include "_field.html" %}{% endif %}{% endfor %}</div>
+      <button class="btn gold" type="submit">Save payment</button></form></div>{% endif %}
+  <div class="card"><h2>Payments</h2>
+    {% for e in payments %}<div style="display:flex;justify-content:space-between;padding:.25rem 0" class="{% if e.is_reversed %}muted{% endif %}"><a href="{{ e.get_absolute_url }}">{{ e.date|date:"j M Y" }} · {{ e.receipt_no }}{% if e.is_reversed %} (reversed){% endif %}</a><span class="num">{{ e.amount|money }}</span></div>
+    {% empty %}<p class="muted">No payments yet.</p>{% endfor %}
+    {% if object.notes %}<p class="small muted">{{ object.notes }}</p>{% endif %}
+  </div>
+</div>
+{% endblock %}

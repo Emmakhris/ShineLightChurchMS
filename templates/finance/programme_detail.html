@@ -1,0 +1,21 @@
+{% extends "base.html" %}{% load church_tags %}
+{% block title %}{{ object }}{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>{{ object }}</h1><p class="muted">{{ object.start_date|date:"j M Y" }}{% if object.end_date %} to {{ object.end_date|date:"j M Y" }}{% endif %} · {{ object.get_status_display }}</p></div>
+<div class="actions">
+  {% if perms.finance.add_incomeentry %}<a class="btn gold" href="{% url 'finance:income_add' %}?programme={{ object.pk }}">Record income</a>{% endif %}
+  {% if perms.finance.add_expense %}<a class="btn secondary" href="{% url 'finance:expense_add' %}?programme={{ object.pk }}">Request a payment</a>{% endif %}
+  {% if perms.finance.change_programme %}<a class="btn secondary" href="{% url 'finance:programme_edit' object.pk %}">Edit</a>{% endif %}
+  <button class="btn secondary" onclick="window.print()">Print / PDF</button>
+</div></div>
+{% if object.description %}<p>{{ object.description|linebreaksbr }}</p>{% endif %}
+<div class="table-wrap" style="margin-bottom:1.25rem"><table><thead><tr><th></th><th class="num">Budget</th><th class="num">Actual</th><th></th></tr></thead><tbody>
+<tr><td>Income</td><td class="num">{{ object.budget_income|money }}</td><td class="num">{{ object.actual_income|money }}</td><td></td></tr>
+<tr><td>Expenditure</td><td class="num">{{ object.budget_expense|money }}</td><td class="num">{{ object.actual_expense|money }}</td><td></td></tr>
+</tbody><tfoot><tr><td>Surplus / deficit</td><td class="num">{{ budget_net|money }}</td><td class="num" style="color:{% if object.net >= 0 %}var(--good){% else %}var(--bad){% endif %}">{{ object.net|money }}</td><td></td></tr></tfoot></table></div>
+<div class="grid grid-2">
+  <div class="card"><h2>Income by type</h2>{% for r in income_by_type %}<div style="display:flex;justify-content:space-between;padding:.25rem 0"><span>{{ r.income_type__name }}</span><span class="num">{{ r.total|money }}</span></div>{% empty %}<p class="muted">No income recorded for this programme.</p>{% endfor %}</div>
+  <div class="card"><h2>Spending by category</h2>{% for r in expense_by_category %}<div style="display:flex;justify-content:space-between;padding:.25rem 0"><span>{{ r.category__name }}</span><span class="num">{{ r.total|money }}</span></div>{% empty %}<p class="muted">No payments yet.</p>{% endfor %}
+  {% if open_expenses %}<p class="small" style="margin-top:.75rem"><strong>Not yet paid:</strong> {% for e in open_expenses %}<a href="{{ e.get_absolute_url }}">{{ e.voucher_no }}</a> ({{ e.amount|money }}){% if not forloop.last %}, {% endif %}{% endfor %}</p>{% endif %}</div>
+</div>
+{% endblock %}
